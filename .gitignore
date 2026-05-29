@@ -10,7 +10,6 @@ build/
 
 # Environment
 .env
-.envrc
 .venv/
 venv/
 ENV/
@@ -24,6 +23,7 @@ ENV/
 
 # Logs
 logs/
+!logs/.gitkeep
 *.log
 
 # Data
