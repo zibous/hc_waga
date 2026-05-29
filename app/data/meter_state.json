@@ -1,0 +1,17 @@
+{
+    "WASSER": {
+        "timestamp": "2026-05-29T18:22:15 CEST",
+        "total": 166.907,
+        "dataurl": "http://10.1.1.68/text_sensor/watermeterdata"
+    },
+    "GAS": {
+        "timestamp": "2026-05-29T18:21:40 CEST",
+        "total": 32410.68,
+        "dataurl": "http://10.1.1.246/text_sensor/gasmeterdata"
+    },
+    "WARMWASSER": {
+        "timestamp": "2026-05-29T18:22:56.591467",
+        "total": 127.2781,
+        "dataurl": "http://10.1.1.59/sensor/heizung_warmwasser_anzeige"
+    }
+}
