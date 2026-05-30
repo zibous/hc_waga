@@ -1,0 +1,107 @@
+:root {
+    --bg-dark: #0f172a;
+    --bg-card: #1e293b;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --color-water: #38bdf8;
+    --color-gas: #fb923c;
+    --color-warmwater: #f43f5e;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    min-height: 100vh;
+    font-size: 14px;
+    display: flex;
+    vertical-align: top;
+    flex-direction: column;
+}
+
+.dashboard-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    flex: 1;
+    padding-top: 1.2rem;
+}
+
+header {
+    margin-bottom: 2.5rem;
+}
+h2 {
+    margin-bottom: 1.5rem;
+}
+header h1 {
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    margin-top: 0.5rem;
+}
+
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+}
+
+.card {
+    background-color: var(--bg-card);
+    padding: 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    border-top: 4px solid transparent;
+}
+
+.card h3 {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.card .value-display {
+    font-size: 2rem;
+    font-weight: 600;
+    margin-top: 0.75rem;
+}
+
+.card .value-display small {
+    font-size: 1rem;
+    color: var(--text-muted);
+}
+
+.card.water { border-top-color: var(--color-water); }
+.card.gas { border-top-color: var(--color-gas); }
+.card.warmwater { border-top-color: var(--color-warmwater); }
+
+.chart-container {
+    background-color: var(--bg-card);
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3);
+    height: 450px;
+    position: relative;
+}
+
+footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: .72rem;
+    padding: 16px;
+    margin-top: 2rem;
+    width: 100%;
+    background-color: var(--bg-card);
+}

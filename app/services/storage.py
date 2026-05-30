@@ -3,12 +3,12 @@ import logging
 import os
 from typing import Dict, Optional, Type, TypeVar
 from models.base import MeterReading
+from core.app_config import settings
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=MeterReading)
 
-DATA_FILE = "data/meter_state.json"
-
+DATA_FILE = settings.state_file
 
 def load_persisted_state(
     meters_config: list
@@ -34,11 +34,12 @@ def load_persisted_state(
                 state[name] = model_cls(
                     timestamp=p_meter["timestamp"],
                     total=p_meter["total"],
-                    current=0.0,
+                    current=p_meter.get("current", 0.0),
+                    last_total=p_meter.get("last_total", 0.0),
                     dataurl=p_meter["dataurl"],
                 )
                 logger.info(
-                    f"[{name:<6}] Zustand aus Datei wiederhergestellt "
+                    f"[{name:<11}] Zustand aus Datei wiederhergestellt "
                     f"({p_meter['total']} m³)."
                 )
     except Exception as e:
@@ -58,6 +59,7 @@ def save_persisted_state(state: Dict[str, Optional[MeterReading]]):
                 serialized[name] = {
                     "timestamp": reading.timestamp,
                     "total": reading.total,
+                    "current": reading.current,
                     "dataurl": reading.dataurl,
                 }
 

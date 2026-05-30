@@ -1,5 +1,5 @@
 import logging
-from typing import Optional, Type, TypeVar
+from typing import Optional, Type, TypeVar, Dict, Any
 import requests
 from models.base import MeterReading
 
@@ -8,7 +8,10 @@ T = TypeVar("T", bound=MeterReading)
 
 
 def fetch_meter(
-    url: str, model_class: Type[T], last_reading: Optional[T] = None
+    url: str,
+    model_class: Type[T],
+    last_reading: Optional[T] = None,
+    meter_config: Optional[Dict[str, Any]] = None
 ) -> Optional[T]:
     try:
         response = requests.get(url, timeout=5)
@@ -19,9 +22,11 @@ def fetch_meter(
             logger.error(f"API {url} lieferte kein 'value'-Feld.")
             return None
 
-        # Das Modell übernimmt das komplette Parsing des JSON-Bodys
+        # 🔧 DAS MODELL ERLEDIGT ALLES: Parsing, Faktor, Delta & Plausibilität in einem Rutsch!
         return model_class.from_json(
-            data=json_data, url=url, last_reading=last_reading
+            data=json_data,
+            meter_config=meter_config if meter_config else {"url": url, "max_delta": 1.0, "m3factor": 1.0},
+            last_reading=last_reading
         )
 
     except requests.exceptions.Timeout:

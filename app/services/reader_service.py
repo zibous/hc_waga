@@ -25,6 +25,7 @@ def run_cycle(
     state_changed = False
 
     for meter in meters_config:
+
         name = meter["name"]
         url = meter.get("url", "")
 
@@ -49,7 +50,6 @@ def run_cycle(
                 f"Gesamt: {new_reading.total:.3f} m³ | "
                 f"Verbrauch: {new_reading.current:.3f} m³"
             )
-
             # Begrenzung der Historie
             if new_reading.last_reading:
                 new_reading.last_reading.last_reading = None
