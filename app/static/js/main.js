@@ -17,10 +17,18 @@ async function updateDashboard() {
 
     if (!historyData || historyData.length === 0) return;
 
-    // 2. 🔧 KORREKTUR: Befülle die KPI-Karten direkt mit den echten Live-Werten aus dem RAM/JSON
-    document.getElementById('kpi-water').textContent = liveCurrent.wasser.toFixed(3);
-    document.getElementById('kpi-gas').textContent = liveCurrent.gas.toFixed(3);
-    document.getElementById('kpi-warmwater').textContent = liveCurrent.warmwasser.toFixed(3);
+    // 2. 🔧 Befülle die KPI-Karten direkt mit den echten Live-Werten aus dem RAM/JSON
+    const elTotal = document.getElementById('kpi-water-total');
+    const elWarm = document.getElementById('kpi-water-warm');
+    const elCold = document.getElementById('kpi-water-cold');
+    const elGas = document.getElementById('kpi-gas');
+
+    if (elTotal && elWarm && elCold && elGas) {
+        elTotal.textContent = liveCurrent.wasser.toFixed(3);
+        elWarm.textContent = liveCurrent.warmwasser.toFixed(3);
+        elCold.textContent = liveCurrent.kaltwasser.toFixed(3);
+        elGas.textContent = liveCurrent.gas.toFixed(3);
+    }
 
     // 3. Chart steuern (Das Chart nutzt weiterhin die stabilen historischen Stundenwerte aus SQLite)
     if (isInitialLoad) {

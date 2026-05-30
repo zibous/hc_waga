@@ -32,20 +32,37 @@
 
         <h2>Aktueller Verbrauch</h2>
         <!-- KPI-Karten -->
-        <section class="cards-grid">
-            <div class="card water">
-                <h3>Wasser Aktuell</h3>
-                <div class="value-display"><span id="kpi-water">0.000</span> <small>m³</small></div>
+        <section class="cards-grid-modern">
+            <div class="card-modern water">
+                <div class="card-header">
+                    <h3>Wasser</h3>
+                    <span class="card-icon">💧</span>
+                </div>
+
+                <div class="value-display-large">
+                    <span id="kpi-water-total">0.000</span>
+                    <small>m³ gesamt</small>
+                </div>
+
+                <div class="sub-values-modern">
+                    <div>Warmwasser <span id="kpi-water-warm">0.000</span> m³</div>
+                    <div>Kaltwasser <span id="kpi-water-cold">0.000</span> m³</div>
+                </div>
             </div>
-            <div class="card gas">
-                <h3>Gasverbrauch Aktuell</h3>
-                <div class="value-display"><span id="kpi-gas">0.000</span> <small>kWh</small></div>
-            </div>
-            <div class="card warmwater">
-                <h3>Warmwasser  Aktuell</h3>
-                <div class="value-display"><span id="kpi-warmwater">0.000</span> <small>m³</small></div>
+
+            <div class="card-modern gas">
+                <div class="card-header">
+                    <h3>Gas</h3>
+                    <span class="card-icon">🔥</span>
+                </div>
+
+                <div class="value-display-large">
+                    <span id="kpi-gas">0.000</span>
+                    <small>kWh</small>
+                </div>
             </div>
         </section>
+
 
         <h2>Verbrauchshistorie</h2>
 
