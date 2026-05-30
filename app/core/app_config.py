@@ -5,12 +5,10 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List
 from dotenv import load_dotenv
-from pydantic import Field
+from pydantic import Field, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from models.gasmeter import GasmeterReadings
-from models.watermeter import WatermeterReadings
-from models.warmwatermeter import WarmwatermeterReadings
+from models.base import MeterReading
 
 logger = logging.getLogger("MeterReader.Config")
 
@@ -82,6 +80,40 @@ class AppSettings(BaseSettings):
         validation_alias="WARMWASSER_SENSOR_URL",
     )
 
+    # 🔧 Faktoren & Grenzwerte
+    factor_wasser: float = Field(default=0.001, validation_alias="FACTOR_WASSER")
+    factor_gas: float = Field(default=10.46, validation_alias="FACTOR_GAS")
+    factor_warmwasser: float = Field(default=0.001, validation_alias="FACTOR_WARMWASSER")
+    max_delta_wasser: float = Field(default=0.1, validation_alias="MAX_DELTA_WASSER")
+    max_delta_gas: float = Field(default=1.00, validation_alias="MAX_DELTA_GAS")
+    max_delta_warmwasser: float = Field(default=0.1, validation_alias="MAX_DELTA_WARMWASSER")
+
+    friendly_name: str = Field(default="Heizung", validation_alias="FRIENDLY_NAME")
+
+    # Standardmäßig zeigt DATA_DIR auf das 'data' Verzeichnis im 'app' Ordner
+    data_dir_name: str = Field(default="data", validation_alias="DATA_DIR_NAME")
+
+    @computed_field
+    @property
+    def data_dir(self) -> Path:
+        """Berechnet den absoluten Pfad zum Datenverzeichnis immer relativ zur app/ Struktur."""
+        # /app/core/app_config.py -> .parent.parent -> /app/
+        app_root = Path(__file__).resolve().parent.parent
+        resolved_path = app_root / self.data_dir_name
+        return resolved_path
+
+    @computed_field
+    @property
+    def db_file(self) -> str:
+        """Liefert den absoluten Pfad zur SQLite-Datenbankdatei."""
+        return str(self.data_dir / "meter_history.db")
+
+    @computed_field
+    @property
+    def state_file(self) -> str:
+        """Liefert den absoluten Pfad zur JSON-Zustandsdatei."""
+        return str(self.data_dir / "meter_state.json")
+
     @property
     def meters_config(self) -> List[Dict[str, Any]]:
         """Baut die dynamische Liste für die Abfrageschleife mit numerischen IDs."""
@@ -90,22 +122,30 @@ class AppSettings(BaseSettings):
                 "id": 1,
                 "name": "WASSER",
                 "url": self.water_sensor_url,
-                "model": WatermeterReadings,
+                "model": MeterReading,
+                "m3factor": self.factor_wasser,
+                "max_delta": self.max_delta_wasser,
+                "device": "esp32-watermeter",
             },
             {
                 "id": 2,
                 "name": "GAS",
                 "url": self.gasmeter_sensor_url,
-                "model": GasmeterReadings,
+                "model": MeterReading,
+                "max_delta": self.max_delta_gas,
+                "m3factor": self.factor_gas,
+                "device": "esp32-gasmeter",
             },
             {
                 "id": 3,
                 "name": "WARMWASSER",
                 "url": self.warmwater_sensor_url,
-                "model": WarmwatermeterReadings,
+                "model": MeterReading,
+                "max_delta": self.max_delta_warmwasser,
+                "m3factor": self.factor_warmwasser,
+                "device": "esp32-warmwatermeter",
             },
         ]
-
 
 # Instanziierung der Konfigurationsklasse
 settings = AppSettings()

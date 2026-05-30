@@ -1,13 +1,12 @@
-import sys
-from pathlib import Path
 import logging
 import time
-from datetime import datetime, timezone  # 🔧 Zeitzonen-Imports
+import sqlite3
+from datetime import datetime, timezone
 
 from core.app_config import settings
 from services.reader_service import run_cycle
 from services.storage import load_persisted_state
-from services.database import init_db, upsert_reading_to_db
+from services.database import init_db, execute_upsert, DB_FILE
 
 logging.basicConfig(
     level=logging.INFO,
@@ -24,23 +23,32 @@ def main():
     state = load_persisted_state(settings.meters_config)
 
     while True:
-        # Werte über deinen reader_service holen
         run_cycle(state, settings.meters_config)
 
-        # 🔧 UTC-Stundentimestamp berechnen:
-        # Aktuelle Zeit in UTC holen -> Minuten/Sekunden auf 0 setzen -> als Timestamp (int) ausgeben
+        # UTC-Stundentimestamp berechnen
         now_utc = datetime.now(timezone.utc)
         current_hour_utc = now_utc.replace(minute=0, second=0, microsecond=0)
         utc_timestamp = int(current_hour_utc.timestamp())
 
-        for meter in settings.meters_config:
-            name = meter["name"]
-            meter_id = meter["id"]  # 🔧 Holt die numerische ID (1, 2, 3)
-            reading = state.get(name)
+        # Die Datenbank wird exakt EINMAL pro Durchlauf für alle Zähler geöffnet
+        try:
+            with sqlite3.connect(DB_FILE) as conn:
+                cursor = conn.cursor()
+                cursor.execute("PRAGMA busy_timeout = 5000;")
+                cursor.execute("PRAGMA synchronous = NORMAL;")
 
-            # Nur per UPSERT sichern, wenn Daten vorhanden sind
-            if reading and reading.current >= 0:
-                upsert_reading_to_db(meter_id, reading, utc_timestamp)
+                for meter in settings.meters_config:
+                    name = meter["name"]
+                    meter_id = meter["id"]
+                    reading = state.get(name)
+
+                    if reading and reading.current >= 0:
+                        execute_upsert(cursor, meter_id, reading, utc_timestamp)
+
+                conn.commit()  # Schreibt alle Zähler auf einmal sicher in den Speicher
+                logger.info("Zählerstände erfolgreich in DB gesichert.")
+        except sqlite3.Error as e:
+            logger.error(f"Fehler beim DB-Schreibzyklus: {e}")
 
         logger.info(f"Warte {settings.fetch_interval_seconds} Sekunden...\n")
         time.sleep(settings.fetch_interval_seconds)
