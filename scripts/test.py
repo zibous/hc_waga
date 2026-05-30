@@ -15,6 +15,13 @@ conn = pymysql.connect(
 )
 
 try:
+
+    # entities = {
+    #     1: {"name": "WASSER", "entity_id": "sensor.wasseruhr_anzeige"},
+    #     2: {"name": "GAS", "entity_id": "sensor.wug_gaszahler_anzeige"},
+    #     3: {"name": "WARMWASSER", "entity_id": "sensor.heizung_warmwasser_anzeige"}
+    # }
+
     with conn.cursor() as cursor:
         print("==============================================================")
         print("🔍 SCHRITT 1: Suchen der genauen IDs in 'statistics_meta'")
@@ -24,8 +31,9 @@ try:
         search_query = """
             SELECT id, statistic_id, source, unit_of_measurement
             FROM statistics_meta
-            WHERE statistic_id LIKE '%wasser%'
-               OR statistic_id LIKE '%gas%'
+            WHERE statistic_id LIKE '%wasseruhr_anzeige%'
+               OR statistic_id LIKE '%wug_gasverbrauch_gesamt%'
+               OR statistic_id LIKE '%heizung_warmwasser_anzeige%'
             LIMIT 15;
         """
         cursor.execute(search_query)

@@ -14,23 +14,37 @@ logging.basicConfig(
 )
 logger = logging.getLogger("MeterReader")
 
+# --------------------------------------------------
+# Health-Check Variable (muss auf Modulebene stehen!)
+# --------------------------------------------------
+last_cycle_timestamp = None
 
-def main():
+
+def main(stop_event=None):
+    global last_cycle_timestamp
+
     logger.info("Starte ESP32 Meter Reader Service...")
 
     init_db()
-
     state = load_persisted_state(settings.meters_config)
 
-    while True:
+    # Falls kein stop_event übergeben wurde (z. B. direkter Start)
+    if stop_event is None:
+        class Dummy:
+            def is_set(self): return False
+        stop_event = Dummy()
+
+    while not stop_event.is_set():
+
+        # Health-Check aktualisieren
+        last_cycle_timestamp = datetime.now(timezone.utc).isoformat()
+
         run_cycle(state, settings.meters_config)
 
-        # UTC-Stundentimestamp berechnen
         now_utc = datetime.now(timezone.utc)
         current_hour_utc = now_utc.replace(minute=0, second=0, microsecond=0)
         utc_timestamp = int(current_hour_utc.timestamp())
 
-        # Die Datenbank wird exakt EINMAL pro Durchlauf für alle Zähler geöffnet
         try:
             with sqlite3.connect(DB_FILE) as conn:
                 cursor = conn.cursor()
@@ -45,13 +59,18 @@ def main():
                     if reading and reading.current >= 0:
                         execute_upsert(cursor, meter_id, reading, utc_timestamp)
 
-                conn.commit()  # Schreibt alle Zähler auf einmal sicher in den Speicher
+                conn.commit()
                 logger.info("Zählerstände erfolgreich in DB gesichert.")
         except sqlite3.Error as e:
             logger.error(f"Fehler beim DB-Schreibzyklus: {e}")
 
         logger.info(f"Warte {settings.fetch_interval_seconds} Sekunden...\n")
-        time.sleep(settings.fetch_interval_seconds)
+
+        # Sleep abbrechbar machen
+        for _ in range(settings.fetch_interval_seconds):
+            if stop_event.is_set():
+                break
+            time.sleep(1)
 
 
 if __name__ == "__main__":

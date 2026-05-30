@@ -22,58 +22,110 @@ DB_FILE = "./data/meter_history.db"
 
 
 def fetch_and_process_mysql(conn, entity_id: str, meter_id: int, name: str) -> pd.DataFrame:
-    """Holt die stündlichen Zählerstände direkt aus der states-Tabelle von Home Assistant."""
-    logger.info(f"📥 Frage historische Daten für [{name}] ({entity_id}) aus Tabelle 'states' ab...")
-
-    # 🔧 HOCHPRÄZISE QUERY:
-    # 1. last_updated_ts (Double) wird durch 3600 geteilt und abgerundet, um exakte Stundenblöcke zu bilden.
-    # 2. MAX(CAST(state)) holt den allerletzten und höchsten Zählerstand dieser Stunde.
-    # 3. Der REGEXP stellt sicher, dass wir nur echte Zahlen einlesen.
-    query = f"""
-        SELECT
-            CAST(FLOOR(last_updated_ts / 3600) * 3600 AS UNSIGNED) AS timestamp,
-            MAX(CAST(state AS DECIMAL(12,3))) AS total
-        FROM states
-        WHERE entity_id = '{entity_id}'
-          AND state REGEXP '^[0-9]+([.][0-9]+)?$'
-        GROUP BY FLOOR(last_updated_ts / 3600)
-        ORDER BY timestamp ASC;
     """
+    Holt historische Daten direkt aus Home Assistant statistics/statistics_meta.
+    """
+
+    logger.info(f"📥 Lade Statistikdaten für [{name}] ({entity_id})...")
 
     try:
         with conn.cursor() as cursor:
-            cursor.execute(query)
+
+            # metadata_id zur Entity suchen
+            cursor.execute("""
+                SELECT id
+                FROM statistics_meta
+                WHERE statistic_id = %s
+                LIMIT 1
+            """, (entity_id,))
+
+            meta = cursor.fetchone()
+
+            if not meta:
+                logger.warning(
+                    f"⚠️ Keine statistics_meta-ID für [{name}] ({entity_id}) gefunden."
+                )
+                return pd.DataFrame()
+
+            metadata_id = meta["id"]
+
+            logger.info(
+                f"✅ statistics_meta-ID für [{name}] gefunden: {metadata_id}"
+            )
+
+            # Historische Statistikdaten laden
+            cursor.execute("""
+                SELECT
+                    CAST(start_ts AS UNSIGNED) AS timestamp,
+                    CAST(state AS DECIMAL(12,3)) AS total
+                FROM statistics
+                WHERE metadata_id = %s
+                ORDER BY start_ts ASC
+            """, (metadata_id,))
+
             rows = cursor.fetchall()
 
         if not rows:
-            logger.warning(f"⚠️ Keine Daten für [{name}] ({entity_id}) in der Tabelle 'states' gefunden.")
+            logger.warning(
+                f"⚠️ Keine Statistikdaten für [{name}] gefunden."
+            )
             return pd.DataFrame()
+
+        logger.info(
+            f"📊 {len(rows)} Datensätze für [{name}] geladen."
+        )
 
         df = pd.DataFrame(rows)
 
-        # Spalten-Typen via Pandas absichern
-        df["total"] = pd.to_numeric(df["total"], errors='coerce')
-        df["timestamp"] = pd.to_numeric(df["timestamp"], errors='coerce')
-        df.dropna(subset=["total", "timestamp"], inplace=True)
+        df["timestamp"] = pd.to_numeric(
+            df["timestamp"],
+            errors="coerce"
+        )
+
+        df["total"] = pd.to_numeric(
+            df["total"],
+            errors="coerce"
+        )
+
+        df.dropna(
+            subset=["timestamp", "total"],
+            inplace=True
+        )
+
+        if df.empty:
+            logger.warning(
+                f"⚠️ Nach Bereinigung keine gültigen Daten für [{name}] vorhanden."
+            )
+            return pd.DataFrame()
 
         df["meter_id"] = int(meter_id)
+
         df["total"] = df["total"].round(3)
 
-        # 🔧 MATHEMATISCHE DIFFERENZBERECHNUNG (total -> current)
+        # Vorheriger Zählerstand
         df["last"] = df["total"].shift(1)
         df["last"] = df["last"].fillna(df["total"])
         df["last"] = df["last"].round(3)
 
-        # Stundenverbrauch berechnen
-        df["current"] = (df["total"] - df["last"]).round(3)
+        # Verbrauch berechnen
+        df["current"] = (
+            df["total"] - df["last"]
+        ).round(3)
 
-        # Schutz vor negativen Deltas (z.B. bei Resets)
-        df.loc[df["current"] < 0, "current"] = 0.0
+        # Zählerreset abfangen
+        df.loc[
+            df["current"] < 0,
+            "current"
+        ] = 0.0
 
-        return df[["timestamp", "meter_id", "total", "current", "last"]]
+        return df[
+            ["timestamp", "meter_id", "total", "current", "last"]
+        ]
 
     except Exception as e:
-        logger.error(f"❌ Fehler beim Verarbeiten von {name}: {e}")
+        logger.error(
+            f"❌ Fehler beim Verarbeiten von [{name}]: {e}"
+        )
         return pd.DataFrame()
 
 
@@ -95,7 +147,7 @@ def run_migration():
     # 🔧 HIER DIE REALE MAPPING-SCHALTZENTRALE:
     entities = {
         1: {"name": "WASSER", "entity_id": "sensor.wasseruhr_anzeige"},
-        2: {"name": "GAS", "entity_id": "sensor.wug_gaszahler_anzeige"},
+        2: {"name": "GAS", "entity_id": "sensor.wug_gasverbrauch_gesamt"},
         3: {"name": "WARMWASSER", "entity_id": "sensor.heizung_warmwasser_anzeige"}
     }
 

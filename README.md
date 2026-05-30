@@ -11,32 +11,99 @@ Dieses Projekt basiert auf **ESPHOME (ESP32)** und dient der präzisen Erfassung
 *   **Datenbank:** SQLite 3 (Lokale dateibasierte Speicherung)
 
 
+```bash
+
+    ├── app
+    │   ├── api
+    │   │   └── consumption.py
+    │   ├── core
+    │   │   ├── app_config.py
+    │   │   └── __init__.py
+    │   ├── dashboard_server.py
+    │   ├── data
+    │   │   ├── meter_history.db
+    │   │   ├── meter_history.db.bak
+    │   │   └── meter_state.json
+    │   ├── models
+    │   │   ├── base.py
+    │   │   └── __init__.py
+    │   ├── services
+    │   │   ├── database.py
+    │   │   ├── __init__.py
+    │   │   ├── meter_service.py
+    │   │   ├── reader_service.py
+    │   │   └── storage.py
+    │   ├── static
+    │   │   ├── css
+    │   │   │   └── style.css
+    │   │   └── js
+    │   │       ├── api.js
+    │   │       ├── chart.js
+    │   │       └── main.js
+    │   ├── templates
+    │   │   └── index.html
+    │   └── worker
+    │       ├── __init__.py
+    │       └── reader_main.py
+    ├── check.sh
+    ├── logs
+    ├── Makefile
+    ├── pyproject.toml
+    ├── README.md
+    ├── requirements.txt
+    ├── scripts
+    │   ├── gasmeterdata.py
+    │   ├── hasdata.py
+    │   ├── test.py
+    │   └── testsqlite.py
+    └── testcases
+
+```
+
+
 ---
 
-## 🏛️ Systemarchitektur (3-Schichten-Modell)
+## 🏛️ Aktualisierte Systemarchitektur (4‑Schichten‑Modell)
 
 Das Gesamtsystem teilt sich in drei logische Schichten auf, um Datenerfassung, Logik und Speicherung strikt zu trennen:
 
 ```text
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ 1. ERFASSUNGSSCHICHT (Hardware / ESPHome)                                       │
-│    - ATOM Lite erfasst GPIO-Impulse (Warmwasser) & Polling-Sensoren (Gas/Wasser)│
-│    - Hält Live-Werte im RAM und sichert Stände alle 10 Min. im Flash-Speicher.  │
-└──────────────────────────────────────┬──────────────────────────────────────────┘
-                                       │ (Lokale REST-API / HTTP GET)
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ 2. LOGIK- & VERARBEITUNGSSCHICHT (MeterReader Python Service)                   │
-│    - Triggerung über `MeterReader.Cycle` (30-Sekunden-Taktung / Zeitkorrektur). │
-│    - Normalisierung der Zeitstempel (Umrechnung in lokale CEST-Zeit)            │
-└──────────────────────────────────────┬──────────────────────────────────────────┘
-                                       │ (SQL / SQL-Standardbefehle)
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ 3. SPEICHERSCHICHT (Persistenz / SQLite Datenbank)                              │
-│    - Lokale SQLite-Datenbankdatei (z. B. `meter_database.db`)                   │
-│    - ACID-konforme, ausfallsichere Speicherung der historischen Verbräuche      │
-└─────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. ERFASSUNGSSCHICHT (ESPHome / Hardware)                                    │
+│    - ATOM Lite / ESP32 liest Wasser, Gas, Warmwasser                         │
+│    - Polling- oder GPIO-basierte Impulse                                     │
+│    - Stellt REST-API bereit (lokal im LAN)                                   │
+└───────────────────────────────────────────────┬──────────────────────────────┘
+                                                │ HTTP GET (Polling)
+                                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. WORKER-SCHICHT (Reader-Thread in Python)                                  │
+│    - Läuft als eigener Thread im FastAPI-Prozess                             │
+│    - Führt alle X Sekunden `run_cycle()` aus                                 │
+│    - Holt Messwerte von ESPHome                                              │
+│    - Normalisiert Zeitstempel (UTC → Stundenbucket)                          │
+│    - Schreibt Messwerte in SQLite (DELETE-Modus, keine WAL-Dateien)          │
+│    - Aktualisiert `last_cycle_timestamp` für Health-Check                    │
+└───────────────────────────────────────────────┬──────────────────────────────┘
+                                                │ SQL (kurzlebige Verbindungen)
+                                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. SPEICHERSCHICHT (SQLite Persistenz)                                       │
+│    - ACID-konforme Speicherung                                               │
+│    - DELETE-Journal-Modus (keine WAL/SHM)                                    │
+│    - Tabelle: `meter_logs`                                                   │
+│    - View: `dashboard_verbrauch`                                             │
+└───────────────────────────────────────────────┬──────────────────────────────┘
+                                                │ interne Python-API
+                                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. PRÄSENTATIONSSCHICHT (FastAPI Dashboard + REST API)                       │
+│    - `/` liefert HTML-Dashboard (Jinja2 + JS)                                │
+│    - `/api/consumption` liefert Verbrauchsdaten                              │
+│    - `/health/reader` zeigt Status des Reader-Threads                        │
+│    - `/static/*` liefert JS/CSS                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
 ```
 
 ---
@@ -44,32 +111,31 @@ Das Gesamtsystem teilt sich in drei logische Schichten auf, um Datenerfassung, L
 ## 🛠️ Datenfluss & Verarbeitung (Flowchart)
 
 ```text
-   [ Wasser-Zähler ]           [ Gas-Zähler ]          [ Warmwasser Impuls ]
-           │                          │                          │
-           ▼ (Polling 30s)            ▼ (Polling)                ▼ (Echtzeit-GPIO)
-   ┌───────────────┐          ┌───────────────┐          ┌───────────────┐
-   │ state_class   │          │  Gesamt-Wert  │          │ globals.set:  │
-   │ total_inc     │          │  32410.680m³  │          │ water_meter_* │
-   └───────┬───────┘          └───────┬───────┘          └───────┬───────┘
-           │                          │                          │
-           └──────────────────────────┼──────────────────────────┘
-                                      │ (HTTP-REST-Abfrage)
-                                      ▼
-                        ┌───────────────────────────┐
-                        │    MeterReader.Cycle      │
-                        │ (Python-Skript / Service) │
-                        └─────────────┬─────────────┘
-                                      │ (Zeitstempel-Normalisierung)
-                                      ▼
-                        ┌───────────────────────────┐
-                        │ INSERT INTO meter_readings│
-                        └─────────────┬─────────────┘
-                                      │
-                                      ▼
-                        ┌───────────────────────────┐
-                        │    SQLite-Datenbank       │
-                        │  (meter_database.db)      │
-                        └───────────────────────────┘
+
+      [ ESPHome Wasser ]   [ ESPHome Gas ]   [ ESPHome Warmwasser ]
+            │                   │                    │
+            └─────────────── HTTP GET (Polling) ─────┘
+                           alle 60 Sekunden
+                                   │
+                                   ▼
+                     ┌──────────────────────────┐
+                     │   Reader-Worker (Thread) │
+                     │   run_cycle()            │
+                     └─────────────┬────────────┘
+                                   │
+                                   ▼
+                     ┌──────────────────────────┐
+                     │   SQLite (DELETE-Modus)  │
+                     │   INSERT/UPSERT          │
+                     └─────────────┬────────────┘
+                                   │
+                                   ▼
+                     ┌──────────────────────────┐
+                     │   FastAPI Dashboard      │
+                     │   /api/consumption       │
+                     │   /health/reader         │
+                     └──────────────────────────┘
+
 ```
 
 ---

@@ -30,7 +30,7 @@ body {
     margin: 0 auto;
     width: 100%;
     flex: 1;
-    padding-top: 1.2rem;
+    padding: 1.2rem;
 }
 
 header {
@@ -50,45 +50,75 @@ header h1 {
     margin-top: 0.5rem;
 }
 
-.cards-grid {
+.cards-grid-modern {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 1.5rem;
-    margin-bottom: 2.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    margin-bottom: 40px;
 }
 
-.card {
-    background-color: var(--bg-card);
-    padding: 1.5rem;
-    border-radius: 12px;
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    border-top: 4px solid transparent;
+.card-modern {
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.card h3 {
+.card-modern:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 26px rgba(0,0,0,0.5);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-icon {
+    font-size: 28px;
+    opacity: 0.7;
+}
+
+.card-modern h3 {
     color: var(--text-muted);
-    font-size: 0.875rem;
+    font-size: 0.9rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
 
-.card .value-display {
-    font-size: 2rem;
+.value-display-large {
+    font-size: 1.4rem;
     font-weight: 600;
-    margin-top: 0.75rem;
+    margin: 12px 0 8px;
+    color: var(--text-main);
+    text-align: right;
 }
 
-.card .value-display small {
+.value-display-large small {
     font-size: 1rem;
     color: var(--text-muted);
 }
 
-.card.water { border-top-color: var(--color-water); }
-.card.gas { border-top-color: var(--color-gas); }
-.card.warmwater { border-top-color: var(--color-warmwater); }
+.sub-values-modern {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+    text-align: right;
+}
+
+.card-modern.water {
+    border-left: 6px solid var(--color-water);
+}
+
+.card-modern.gas {
+    border-left: 6px solid var(--color-gas);
+}
 
 .chart-container {
-    background-color: var(--bg-card);
+    background: var(--bg-card);
     padding: 2rem;
     border-radius: 12px;
     box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3);
