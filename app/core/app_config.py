@@ -47,11 +47,21 @@ if not ENV_PATH.exists():
 load_dotenv(ENV_PATH)
 
 
+
 # =================================================================
 # ⚙️ SETTINGS SCHEMA (PYDANTIC)
 # =================================================================
 class AppSettings(BaseSettings):
     """Zentrale Konfigurationsklasse für die Anwendung."""
+
+    # WASSERPREISE='{"2024":2.30,"2025":2.50,"2026":2.65}'
+    WASSERPREISE: dict[str, float] = Field(
+        default_factory=lambda: {"2026": 0.24}
+    )
+    # GASPREISE='{"2024":0.11,"2025":0.12,"2026":0.14}'
+    GASPREISE: dict[str, float] = Field(
+        default_factory=lambda: {"2026": 0.24}
+    )
 
     model_config = SettingsConfigDict(
         env_file=str(ENV_PATH),
