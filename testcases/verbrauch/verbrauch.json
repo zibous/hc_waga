@@ -1,0 +1,163 @@
+{
+  "verlauf": [
+    {
+      "zeitraum": "2026-05-30 22:00:00",
+      "wasser": 0.0,
+      "warmwasser": 0.0,
+      "kaltwasser": 0.0,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-30 23:00:00",
+      "wasser": 0.0,
+      "warmwasser": 0.0,
+      "kaltwasser": 0.0,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 00:00:00",
+      "wasser": 0.008,
+      "warmwasser": 0.0,
+      "kaltwasser": 0.008,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 01:00:00",
+      "wasser": 0.0,
+      "warmwasser": 0.0,
+      "kaltwasser": 0.0,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 02:00:00",
+      "wasser": 0.0,
+      "warmwasser": 0.0,
+      "kaltwasser": 0.0,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 03:00:00",
+      "wasser": 0.003,
+      "warmwasser": 0.0,
+      "kaltwasser": 0.003,
+      "gas": 0.1
+    },
+    {
+      "zeitraum": "2026-05-31 04:00:00",
+      "wasser": 0.0,
+      "warmwasser": 0.0,
+      "kaltwasser": 0.0,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 05:00:00",
+      "wasser": 0.013,
+      "warmwasser": 0.0,
+      "kaltwasser": 0.013,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 06:00:00",
+      "wasser": 0.013,
+      "warmwasser": 0.002,
+      "kaltwasser": 0.011,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 07:00:00",
+      "wasser": 0.013,
+      "warmwasser": 0.003,
+      "kaltwasser": 0.01,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 08:00:00",
+      "wasser": 0.053,
+      "warmwasser": 0.026,
+      "kaltwasser": 0.027,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 09:00:00",
+      "wasser": 0.016,
+      "warmwasser": 0.009,
+      "kaltwasser": 0.007,
+      "gas": 0.3
+    },
+    {
+      "zeitraum": "2026-05-31 10:00:00",
+      "wasser": 0.011,
+      "warmwasser": 0.005,
+      "kaltwasser": 0.006,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 11:00:00",
+      "wasser": 0.057,
+      "warmwasser": 0.01,
+      "kaltwasser": 0.047,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 12:00:00",
+      "wasser": 0.005,
+      "warmwasser": 0.003,
+      "kaltwasser": 0.002,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 13:00:00",
+      "wasser": 0.0,
+      "warmwasser": 0.0,
+      "kaltwasser": 0.0,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 14:00:00",
+      "wasser": 0.009,
+      "warmwasser": 0.001,
+      "kaltwasser": 0.008,
+      "gas": 0.0
+    },
+    {
+      "zeitraum": "2026-05-31 15:00:00",
+      "wasser": 0.002,
+      "warmwasser": 0.0,
+      "kaltwasser": 0.002,
+      "gas": 0.0
+    }
+  ],
+  "kpi": {
+    "verbrauch_total_wasser": 0.203,
+    "verbrauch_total_warmwasser": 0.059,
+    "verbrauch_total_kaltwasser": 0.144,
+    "verbrauch_total_gas": 0.4,
+    "kosten": {
+      "kosten_wasser": 0.508,
+      "kosten_warmwasser": 0.148,
+      "kosten_gas": 0.048
+    },
+    "stats": {
+      "mean_wasser": 0.011,
+      "mean_warmwasser": 0.003,
+      "mean_kaltwasser": 0.008,
+      "mean_gas": 0.022,
+      "trend_wasser": 0.002,
+      "trend_warmwasser": 0.0,
+      "trend_kaltwasser": 0.002,
+      "trend_gas": 0.0
+    }
+  },
+  "data": {
+    "watermeter": 167.416,
+    "warmwasser": 127.424,
+    "gasmeter": 32411.78,
+    "wasser_current": 0.0,
+    "warmwasser_current": 0.0,
+    "kaltwasser_current": 0.0,
+    "gas_current": 0.0,
+    "watermeter_ts": "2026-05-31T17:39:39.214069",
+    "warmwasser_ts": "2026-05-31T17:39:39.423211",
+    "gasmeter_ts": "2026-05-31T17:39:39.281174"
+  }
+}

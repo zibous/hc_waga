@@ -1,0 +1,55 @@
+
+devices:
+
+  - device: WASSER
+    name: watermeter
+    model: MeterReading
+    type: esp32-watermeter
+    status: online
+    tarif: WASSERPREISE
+    id: 1
+    url: http://10.1.1.68/sensor/wasseruhr_anzeige
+    raw_last: 0
+    raw_current: 0
+    raw_unit: m3
+    raw_utc: ""
+    max_delta: 0.1
+    factor: 1000
+    value: 0
+    unit: Liter
+    KALTWASSER: calc("WASSER - WARMWASSER")
+
+  - device: WARMWASSER
+    name:  hotwatermeter
+    model: MeterReading
+    tarif: WASSERPREISE
+    type: esp32-warmwatermeter
+    status: online
+    id: 3
+    url: http://10.1.1.59/sensor/heizung_warmwasser_anzeige
+    raw_last: 0
+    raw_current: 0
+    raw_unit: m3
+    raw_utc: ""
+    max_delta: 0.1
+    factor: 1000
+    value: 0
+    unit: Liter
+
+  - device: GAS
+    name: gasmeter
+    model: MeterReading
+    tarif: GASPREISE
+    type: esp32-gasmeter
+    status: online
+    id: 2
+    url: http://10.1.1.246/sensor/wug_gasz_hler_anzeige
+    raw_last: 0
+    raw_current: 0
+    raw_unit: m3
+    raw_utc: ""
+    max_delta: 1.0
+    factor: 10.46
+    value: 0
+    unit: kWh
+

@@ -43,6 +43,7 @@ class MeterReading:
                 saved_last_reading = None
 
         timestamp_str = datetime.now().isoformat()
+        # timestamp_str = datetime.utcnow().isoformat()
 
         # cls() erstellt automatisch die richtige Kindklasse (Gas, Wasser oder Warmwasser)
         return cls(
