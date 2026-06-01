@@ -1,0 +1,34 @@
+services:
+  hc_pico:
+    build: .
+    container_name: hc_waga
+    restart: unless-stopped
+
+    ports:
+      - "5028:5027"
+
+    volumes:
+      - ${PWD}/data:/app/data
+      - ${PWD}/frontend:/app/frontend
+      - ${PWD}/logs:/app/logs
+
+    env_file:
+      - .env
+
+    environment:
+      - TZ=Europe/Vaduz
+
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5027/health/reader')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+

@@ -87,17 +87,18 @@ export function createHeatpumpTable(comparisonData) {
 }
 
 // 4. Universelle, kompakte Mini-Karte für Detailwerte und Stati
-export function createMiniCard(title, value, label = "", icon = "💡", colorClass = "") {
+export function createMiniCard(title, value, label = "", icon = "💡", colorClass = "", updatedAt = "") {
     return `
-        <div class="card-modern ${colorClass}" style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 65px; margin-bottom: 0;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <div style="font-size: 20px; opacity: 0.8; display: flex; align-items: center;">${icon}</div>
-                <div>
-                    <h4 style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; line-height: 1.2;">${title}</h4>
-                    <span style="color: var(--text-muted); font-size: 0.75rem;">${label}</span>
+        <div class="card-modern ${colorClass}" style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 75px; margin-bottom: 0;">
+            <div style="display: flex; align-items: flex-start; gap: 12px;">
+                <div style="font-size: 22px; opacity: 0.8; display: flex; align-items: center; margin-top: 2px;">${icon}</div>
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                    <h4 style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; line-height: 1.2; margin: 0;">${title}</h4>
+                    ${label ? `<span style="color: var(--text-muted); font-size: 0.7rem; opacity: 0.8; line-height: 1.1;">${label}</span>` : ''}
+                    ${updatedAt ? `<span style="color: var(--text-muted); font-size: 0.65rem; opacity: 0.6; display: inline; white-space: nowrap;">${updatedAt}</span>` : ''}
                 </div>
             </div>
-            <div style="font-size: 1.15rem; font-weight: 600; color: var(--text-main); white-space: nowrap;">
+            <div style="font-size: 1.25rem; font-weight: 700; color: var(--text-main); white-space: nowrap; text-align: right;">
                 ${value}
             </div>
         </div>

@@ -17,9 +17,11 @@ from app.api.consumption import router as consumption_router
 
 logger = logging.getLogger("MeterReader.Dashboard")
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent / "frontend"
+
 stop_event = threading.Event()
 last_cycle_timestamp = None
+
 
 # --------------------------------------------------
 # Reader-Thread Wrapper

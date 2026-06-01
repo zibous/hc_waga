@@ -12,52 +12,50 @@ Dieses Projekt basiert auf **ESPHOME (ESP32)** und dient der präzisen Erfassung
 
 
 ```bash
-
-    ├── app
-    │   ├── api
-    │   │   └── consumption.py
-    │   ├── core
-    │   │   ├── app_config.py
-    │   │   └── __init__.py
-    │   ├── dashboard_server.py
-    │   ├── data
-    │   │   ├── meter_history.db
-    │   │   ├── meter_history.db.bak
-    │   │   └── meter_state.json
-    │   ├── models
-    │   │   ├── base.py
-    │   │   └── __init__.py
-    │   ├── services
-    │   │   ├── database.py
-    │   │   ├── __init__.py
-    │   │   ├── meter_service.py
-    │   │   ├── reader_service.py
-    │   │   └── storage.py
-    │   ├── static
-    │   │   ├── css
-    │   │   │   └── style.css
-    │   │   └── js
-    │   │       ├── api.js
-    │   │       ├── chart.js
-    │   │       └── main.js
-    │   ├── templates
-    │   │   └── index.html
-    │   └── worker
-    │       ├── __init__.py
-    │       └── reader_main.py
-    ├── check.sh
-    ├── logs
-    ├── Makefile
-    ├── pyproject.toml
-    ├── README.md
-    ├── requirements.txt
-    ├── scripts
-    │   ├── gasmeterdata.py
-    │   ├── hasdata.py
-    │   ├── test.py
-    │   └── testsqlite.py
-    └── testcases
-
+.
+├── app
+│   ├── api
+│   │   └── consumption.py
+│   ├── core
+│   │   ├── app_config.py
+│   │   └── __init__.py
+│   ├── dashboard_server.py
+│   ├── data
+│   │   ├── meter_history.db
+│   │   ├── meter_history.db.bak
+│   │   └── meter_state.json
+│   ├── models
+│   │   ├── base.py
+│   │   └── __init__.py
+│   ├── schemas
+│   │   └── dashboard.py
+│   ├── services
+│   │   ├── analysis.py
+│   │   ├── database.py
+│   │   ├── __init__.py
+│   │   ├── meter_service.py
+│   │   ├── reader_service.py
+│   │   └── storage.py
+│   ├── static
+│   │   ├── css
+│   │   │   └── style.css
+│   │   └── js
+│   │       ├── chart.js
+│   │       ├── components.js
+│   │       ├── dateselector.js
+│   │       └── main.js
+│   ├── templates
+│   │   └── index.html
+│   └── worker
+│       ├── __init__.py
+│       └── reader_main.py
+├── logs
+├── Makefile
+├── pyproject.toml
+├── README.md
+├── requirements.txt
+├── scripts
+└── testcases
 ```
 
 
@@ -69,39 +67,37 @@ Das Gesamtsystem teilt sich in drei logische Schichten auf, um Datenerfassung, L
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ 1. ERFASSUNGSSCHICHT (ESPHome / Hardware)                                    │
-│    - ATOM Lite / ESP32 liest Wasser, Gas, Warmwasser                         │
-│    - Polling- oder GPIO-basierte Impulse                                     │
-│    - Stellt REST-API bereit (lokal im LAN)                                   │
+│ 1. ERFASSUNGSSCHICHT (ESPHome / Hardware / JSON-State)                       │
+│    - ATOM Lite / ESP32 liest Wasser, Gas, Warmwasser via Impuls              │
+│    - Stellt lokale REST-API-Endpunkte bereit                                 │
+│    - `meter_state.json`: Hält die absolut aktuellen Live-Raten im RAM-Cache  │
 └───────────────────────────────────────────────┬──────────────────────────────┘
-                                                │ HTTP GET (Polling)
+                                                │ HTTP GET / JSON-I/O
                                                 ▼
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ 2. WORKER-SCHICHT (Reader-Thread in Python)                                  │
-│    - Läuft als eigener Thread im FastAPI-Prozess                             │
-│    - Führt alle X Sekunden `run_cycle()` aus                                 │
-│    - Holt Messwerte von ESPHome                                              │
-│    - Normalisiert Zeitstempel (UTC → Stundenbucket)                          │
-│    - Schreibt Messwerte in SQLite (DELETE-Modus, keine WAL-Dateien)          │
-│    - Aktualisiert `last_cycle_timestamp` für Health-Check                    │
+│ 2. WORKER-SCHICHT (Reader-Thread & State-Persistenz)                         │
+│    - Läuft als autonomer Hintergrund-Thread im FastAPI-Prozess (alle 60s)    │
+│    - Holt Messwerte via `run_cycle()` von den ESP-Sensoren                   │
+│    - Sichert fortlaufende Gesamtzählerstände im lokalen Dateisystem          │
+│    - Schreibt Intervalldaten direkt in die SQLite-Datenbank                  │
 └───────────────────────────────────────────────┬──────────────────────────────┘
-                                                │ SQL (kurzlebige Verbindungen)
+                                                │ SQL (Kurzlebige Conns)
                                                 ▼
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ 3. SPEICHERSCHICHT (SQLite Persistenz)                                       │
-│    - ACID-konforme Speicherung                                               │
-│    - DELETE-Journal-Modus (keine WAL/SHM)                                    │
-│    - Tabelle: `meter_logs`                                                   │
-│    - View: `dashboard_verbrauch`                                             │
+│ 3. DATEN- & LOGIKSCHICHT (SQLite & ConsumptionService)                       │
+│    - DB: `meter_history.db` (DELETE-Journal-Modus, keine WAL/SHM-Dateien)    │
+│    - View: `dashboard_verbrauch` liefert aggregierte Intervalle (Deltas)     │
+│    - `ConsumptionService`: Berechnet dynamisch Zeitauflösungen, KPIs,        │
+│       Statistiken (Mittelwerte, Trends) und Kosten anhand der .env-Preise    │
 └───────────────────────────────────────────────┬──────────────────────────────┘
-                                                │ interne Python-API
+                                                │ Dynamische JSON-Pakete
                                                 ▼
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ 4. PRÄSENTATIONSSCHICHT (FastAPI Dashboard + REST API)                       │
-│    - `/` liefert HTML-Dashboard (Jinja2 + JS)                                │
-│    - `/api/consumption` liefert Verbrauchsdaten                              │
-│    - `/health/reader` zeigt Status des Reader-Threads                        │
-│    - `/static/*` liefert JS/CSS                                              │
+│ 4. PRÄSENTATIONSSCHICHT (FastAPI + Jinja2 + REST API)                        │
+│    - Route `/` lädt das Basis-Layout dynamisch via Jinja2-Templates          │
+│    - `/static/*` liefert die statischen Assets (CSS, main.js, chart.js)      │
+│    - `/api/v1/consumption/range` (Einziger Endpunkt für alle Messdaten)      │
+│    - Clientseitiges JavaScript übernimmt das finale Daten-Rendering in UI    │
 └──────────────────────────────────────────────────────────────────────────────┘
 
 ```
@@ -112,29 +108,46 @@ Das Gesamtsystem teilt sich in drei logische Schichten auf, um Datenerfassung, L
 
 ```text
 
-      [ ESPHome Wasser ]   [ ESPHome Gas ]   [ ESPHome Warmwasser ]
-            │                   │                    │
-            └─────────────── HTTP GET (Polling) ─────┘
-                           alle 60 Sekunden
-                                   │
-                                   ▼
-                     ┌──────────────────────────┐
-                     │   Reader-Worker (Thread) │
-                     │   run_cycle()            │
-                     └─────────────┬────────────┘
-                                   │
-                                   ▼
-                     ┌──────────────────────────┐
-                     │   SQLite (DELETE-Modus)  │
-                     │   INSERT/UPSERT          │
-                     └─────────────┬────────────┘
-                                   │
-                                   ▼
-                     ┌──────────────────────────┐
-                     │   FastAPI Dashboard      │
-                     │   /api/consumption       │
-                     │   /health/reader         │
-                     └──────────────────────────┘
+ [ ESP32 Wasser ]      [ ESP32 Gas ]      [ ESP32 Warmwasser ]
+        │                   │                    │
+        └─────────────── HTTP GET (Polling) ─────┘
+                       alle 60 Sekunden
+                               │
+                               ▼
+                 ┌──────────────────────────┐
+                 │   Reader-Worker (Thread) │ ──► Schreibt Zählerstände in
+                 │   run_cycle()            │     `meter_state.json` (Live)
+                 └─────────────┬────────────┘
+                               │
+                               ▼
+                 ┌──────────────────────────┐
+                 │    meter_history.db      │
+                 │   (Tabelle: meter_logs)  │
+                 └─────────────┬────────────┘
+                               │
+                               ▼
+                 ┌──────────────────────────┐
+                 │ View dashboard_verbrauch │
+                 └─────────────┬────────────┘
+                               │
+                               ▼
+                 ┌──────────────────────────┐
+                 │    ConsumptionService    │ ◄── Lädt aktuelle Live-Raten
+                 │    load_all(start, end)  │     aus `meter_state.json`
+                 └─────────────┬────────────┘
+                               │
+                               ▼
+                 ┌──────────────────────────┐
+                 │   FastAPI API-Endpunkt   │
+                 │ /api/v1/consumption/range│
+                 └─────────────┬────────────┘
+                               │ JSON (verlauf + live + kpi)
+                               ▼
+                 ┌──────────────────────────┐
+                 │    JS Frontend-UI        │
+                 │  - Zeichnet Chart.js     │
+                 │  - Befüllt KPI-Karten    │
+                 └──────────────────────────┘
 
 ```
 
