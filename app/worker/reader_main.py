@@ -3,7 +3,7 @@ import time
 import sqlite3
 from datetime import datetime, timezone
 
-from core.app_config import settings
+from core.app_conf import settings
 from services.reader_service import run_cycle
 from services.storage import load_persisted_state
 from services.database import init_db, execute_upsert, DB_FILE

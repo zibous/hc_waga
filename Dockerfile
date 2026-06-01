@@ -25,10 +25,11 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+RUN mkdir -p /app/data /app/logs
 
 EXPOSE 5027
 
 HEALTHCHECK --interval=60s --timeout=5s --retries=3 --start-period=30s \
     CMD curl -sf http://localhost:5027/health/reader || exit 1
 
-CMD ["uvicorn", "dashboard_server:app", "--host", "0.0.0.0", "--port", "5027"]
+CMD ["uvicorn", "main:app", "--app-dir", "app", "--host", "0.0.0.0", "--port", "5027"]

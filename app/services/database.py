@@ -2,7 +2,7 @@ import logging
 import os
 import sqlite3
 from models.base import MeterReading
-from core.app_config import settings
+from core.app_conf import settings
 
 DB_FILE = settings.db_file
 logger = logging.getLogger("MeterReader.Database")

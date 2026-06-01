@@ -1,7 +1,7 @@
 # app/api/consumption.py
 import logging
 from fastapi import APIRouter, Depends, Query
-from core.app_config import settings
+from core.app_conf import settings
 from services.analysis import ConsumptionService
 from schemas.dashboard import RangeFilterResponseSchema
 

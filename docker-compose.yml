@@ -1,16 +1,17 @@
 services:
-  hc_pico:
+  hc_waga:
     build: .
     container_name: hc_waga
     restart: unless-stopped
 
     ports:
-      - "5028:5027"
+      - "5043:5027"
 
     volumes:
       - ${PWD}/data:/app/data
-      - ${PWD}/frontend:/app/frontend
+      - ${PWD}/frontend:/app/app/frontend
       - ${PWD}/logs:/app/logs
+      - ${PWD}/.env:/app/.env
 
     env_file:
       - .env
