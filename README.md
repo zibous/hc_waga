@@ -233,3 +233,7 @@ ORDER BY
 
 3.  **SQLite Schreibzyklen:**
     Die SQLite-Datenbank sollte auf dem Host-System (z. B. Raspberry Pi oder Server) betrieben werden, **nicht** auf der SD-Karte direkt als permanenter Schreib-Stream. Nutzen Sie Write-Ahead-Logging (WAL-Modus) in SQLite, um Schreibzugriffe zu minimieren und Sperren zu verhindern.
+
+## Hardare
+
+Warmwasserzähler: https://www.energie-zaehler.com/epages/61422236.sf/de_DE/?ObjectID=650212508

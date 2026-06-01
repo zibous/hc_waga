@@ -6,7 +6,7 @@ import { initDateSelector } from './dateselector.js';
 let isInitialLoad = true;
 let currentStart = "";
 let currentEnd = "";
-let appVersion = "3.0.0"; // Globale Variable als Fallback für das Konsolen-Log
+let appVersion = "3.0.1"; // Globale Variable als Fallback für das Konsolen-Log
 
 async function initDashboard() {
     const elFilter = document.getElementById('filter-container');
@@ -26,10 +26,7 @@ async function initDashboard() {
 }
 
 async function updateBackgroundData() {
-    const today = new Date().toISOString().split('T')[0];
-
-    // Aktualisiert die Ansicht nur live, wenn wir "Heute" betrachten
-    if (currentStart === today && currentEnd === today) {
+    if (currentStart && currentEnd) {
         await handleRangeFilter(currentStart, currentEnd);
     }
 }
@@ -84,11 +81,24 @@ async function handleRangeFilter(start, end) {
                     } catch (e) {
                         label = v.zeitraum;
                     }
+                } else if (label && label.includes("-W")) {
+                    // Wochen-Format: '2025-W03' → 'KW 3'
+                    try {
+                        const woche = parseInt(label.split("W")[1], 10);
+                        label = `KW ${woche}`;
+                    } catch (e) {
+                        label = v.zeitraum;
+                    }
                 } else if (label && label.includes("-")) {
                     try {
                         const dt = label.split("-");
                         const kurzesJahr = dt[0].slice(-2);
-                        label = `${dt[2]}.${dt[1]}.${kurzesJahr}`;
+                        if (dt.length === 3) {
+                            label = `${dt[2]}.${dt[1]}.${kurzesJahr}`;
+                        } else if (dt.length === 2) {
+                            // Monats-Format: '2025-03' → '03.25'
+                            label = `${dt[1]}.${kurzesJahr}`;
+                        }
                     } catch (e) {
                         label = v.zeitraum;
                     }

@@ -3,7 +3,7 @@ import logging
 import os
 from typing import Dict, Optional, Type, TypeVar
 from models.base import MeterReading
-from core.app_config import settings
+from core.app_conf import settings
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=MeterReading)

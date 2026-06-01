@@ -10,14 +10,17 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 
-from core.app_config import settings
+from core.app_conf import settings
 from app.worker.reader_main import main as reader_main
 from app.worker.reader_main import last_cycle_timestamp
 from app.api.consumption import router as consumption_router
 
 logger = logging.getLogger("MeterReader.Dashboard")
 
-BASE_DIR = Path(__file__).resolve().parent / "frontend"
+project_root = Path(__file__).resolve().parent.parent
+local_frontend = project_root / "frontend"
+docker_frontend = Path("/app/app/frontend")
+BASE_DIR = local_frontend if local_frontend.exists() else docker_frontend
 
 stop_event = threading.Event()
 last_cycle_timestamp = None
@@ -56,8 +59,8 @@ async def lifespan(app: FastAPI):
 # FASTAPI SETUP
 # --------------------------------------------------
 app = FastAPI(
-    title=f"{settings.friendly_name} Medien-Dashboard",
-    version="1.1.0",
+    title=f"{settings.APP_NAME} Medien-Dashboard",
+    version=settings.APP_VERSION,
     lifespan=lifespan
 )
 
@@ -90,7 +93,7 @@ app.include_router(consumption_router)
 
 @app.get("/", response_class=HTMLResponse)
 async def dashboard(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(name="index.html", request=request)
 
 @app.get("/health/reader")
 async def reader_health():

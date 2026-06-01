@@ -13,10 +13,10 @@ PYTHON := $(shell if [ -f /dockerapps/apps_v2/.venv/bin/python ]; then echo /doc
 # Lokales Ausfuehren
 # ---------------------------------------------------------
 run: ## Startet lokal mit uvicorn
-	@$(PYTHON) -m uvicorn dashboard_server:app --app-dir app --host 0.0.0.0 --port 5027
+	@$(PYTHON) -m uvicorn main:app --app-dir app --host 0.0.0.0 --port 5027
 
 dev: ## Startet lokal mit auto-reload
-	@$(PYTHON) -m uvicorn dashboard_server:app --app-dir app --host 0.0.0.0 --port 5027 --reload
+	@$(PYTHON) -m uvicorn main:app --app-dir app --host 0.0.0.0 --port 5027 --reload
 
 # ---------------------------------------------------------
 # Docker
@@ -58,6 +58,9 @@ shell: ## Shell into container
 
 health: ## Check health endpoint
 	@curl -sf http://localhost:5055/api/health | python3 -m json.tool || echo "UNHEALTHY"
+
+showused-ports:
+	docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Ports}}"
 
 # ---------------------------------------------------------
 # Development
