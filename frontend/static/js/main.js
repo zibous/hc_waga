@@ -33,7 +33,7 @@ async function updateBackgroundData() {
 
 async function handleRangeFilter(start, end) {
     try {
-        const response = await fetch(`/api/v1/consumption/range?start=${start}&end=${end}`);
+        const response = await fetch(`api/v1/consumption/range?start=${start}&end=${end}`);
         if (!response.ok) return;
         const daten = await response.json();
 

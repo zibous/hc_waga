@@ -1,0 +1,64 @@
+<a class="card" href="/dashboardwaga/" style="
+    background: #1c1c1e;
+    border: 1px solid #3a3a3c;
+    border-radius: 20px;
+    padding: 24px;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 280px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+            <div style="color: #8e8e93; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Medien Live</div>
+            <div style="color: #ffffff; font-size: 1.25rem; font-weight: 700; margin-top: 2px;">Zuhause Übersicht</div>
+        </div>
+        <div style="font-size: 1.3rem; background: #2c2c2e; padding: 6px 10px; border-radius: 12px; line-height: 1;">🏠</div>
+    </div>
+
+    <!-- Wasser -->
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="font-size: 1.5rem;">🚰</div>
+            <div>
+                <div style="color: #ffffff; font-size: 0.95rem; font-weight: 600;">Gesamtwasser</div>
+                <div style="color: #8e8e93; font-size: 0.75rem;">Stand: {{ data.live.watermeter | round(1) }} m³</div>
+            </div>
+        </div>
+        <div style="text-align: right;">
+            <div style="color: #64d2ff; font-size: 1.4rem; font-weight: 400;">
+                {{ (data.live.wasser_current * 1000) | round(0) }}<span style="font-size: 0.8rem; color: #8e8e93;"> l/h</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trennlinie -->
+    <div style="height: 1px; background: #3a3a3c;"></div>
+
+    <!-- Gas -->
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="font-size: 1.5rem;">🔥</div>
+            <div>
+                <div style="color: #ffffff; font-size: 0.95rem; font-weight: 600;">Gasanschluss</div>
+                <div style="color: #8e8e93; font-size: 0.75rem;">Stand: {{ data.live.gasmeter | round(1) }} m³</div>
+            </div>
+        </div>
+        <div style="text-align: right;">
+            <div style="color: #ff453a; font-size: 1.4rem; font-weight: 400;">
+                {{ data.live.gas_current | round(1) }}<span style="font-size: 0.8rem; color: #8e8e93;"> m³/h</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer: Ersetzt das T durch ein Leerzeichen und schneidet exakt nach 19 Zeichen (vor dem Punkt) ab -->
+    <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; color: #8e8e93;">
+        <span style="font-family: 'SF Mono', monospace; color: #eaeaea;">● LIVE</span>
+        <span>
+            Update: {{ data.live.watermeter_ts | replace('T', ' ') | truncate(19, True, '') }}
+        </span>
+    </div>
+</a>
