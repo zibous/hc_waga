@@ -116,6 +116,14 @@ class AppSettings(BaseSettings):
     # ---------------------------------------------------------
     DATA_DIR_NAME: str = "data"
 
+    # ---------------------------------------------------------
+    # 🔧 KPI Dashboard
+    # ---------------------------------------------------------
+    KPI_APP_ID: str = "hc_waga"
+    KPI_APP_NAME: str = "Medienzähler"
+    KPI_ICON: str = "water_drop"
+    KPI_URL: str = "http://nuc:5043"
+
     @computed_field
     @property
     def data_dir(self) -> Path:

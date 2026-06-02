@@ -13,7 +13,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from core.app_conf import settings
 from app.worker.reader_main import main as reader_main
 from app.worker.reader_main import last_cycle_timestamp
+
 from app.api.consumption import router as consumption_router
+from app.api.kpi_card import router as kpicard_router
+from app.api.kpi import router as kpi_router
 
 logger = logging.getLogger("MeterReader.Dashboard")
 
@@ -84,12 +87,14 @@ async def add_no_cache_headers(request: Request, call_next):
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
+app.state.templates = templates
 
 # --------------------------------------------------
 # ROUTES
 # --------------------------------------------------
 app.include_router(consumption_router)
-
+app.include_router(kpicard_router)
+app.include_router(kpi_router)
 
 @app.get("/", response_class=HTMLResponse)
 async def dashboard(request: Request):

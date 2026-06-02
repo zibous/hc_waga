@@ -16,7 +16,10 @@ run: ## Startet lokal mit uvicorn
 	@$(PYTHON) -m uvicorn main:app --app-dir app --host 0.0.0.0 --port 5027
 
 dev: ## Startet lokal mit auto-reload
-	@$(PYTHON) -m uvicorn main:app --app-dir app --host 0.0.0.0 --port 5027 --reload
+	@$(PYTHON) -m uvicorn main:app --app-dir app --host 0.0.0.0 --port 5027 --reload --no-lifespan
+
+apptest: ## Einfacher test ohne datenaubereitung
+	@$(PYTHON) -m uvicorn main:app --app-dir app --host 0.0.0.0 --port 5025 --reload --lifespan off --no-access-log --reload-exclude "*.db"
 
 # ---------------------------------------------------------
 # Docker
