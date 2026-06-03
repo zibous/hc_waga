@@ -11,12 +11,12 @@ from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 
 from core.app_conf import settings
-from app.worker.reader_main import main as reader_main
-from app.worker.reader_main import last_cycle_timestamp
+from worker import reader_main as reader_main_module
+from worker.reader_main import main as reader_main
 
-from app.api.consumption import router as consumption_router
-from app.api.kpi_card import router as kpicard_router
-from app.api.kpi import router as kpi_router
+from api.consumption import router as consumption_router
+from api.kpi_card import router as kpicard_router
+from api.kpi import router as kpi_router
 
 logger = logging.getLogger("MeterReader.Dashboard")
 
@@ -26,14 +26,16 @@ docker_frontend = Path("/app/app/frontend")
 BASE_DIR = local_frontend if local_frontend.exists() else docker_frontend
 
 stop_event = threading.Event()
-last_cycle_timestamp = None
 
 
 # --------------------------------------------------
 # Reader-Thread Wrapper
 # --------------------------------------------------
 def reader_thread():
-    reader_main(stop_event)
+    try:
+        reader_main(stop_event)
+    except Exception as e:
+        logger.error(f"Reader-Thread abgestürzt: {e}", exc_info=True)
     logger.info("Reader stopped")
 
 
@@ -104,5 +106,5 @@ async def dashboard(request: Request):
 async def reader_health():
     return {
         "running": not stop_event.is_set(),
-        "last_cycle": last_cycle_timestamp
+        "last_cycle": getattr(reader_main_module, "last_cycle_timestamp", None)
     }
