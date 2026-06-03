@@ -127,7 +127,7 @@ class AppSettings(BaseSettings):
     @computed_field
     @property
     def data_dir(self) -> Path:
-        return BASE_DIR / "app" / self.DATA_DIR_NAME
+        return BASE_DIR / self.DATA_DIR_NAME
 
     @computed_field
     @property

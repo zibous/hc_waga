@@ -64,10 +64,10 @@ def main(stop_event=None):
         except sqlite3.Error as e:
             logger.error(f"Fehler beim DB-Schreibzyklus: {e}")
 
-        logger.info(f"Warte {settings.fetch_interval_seconds} Sekunden...\n")
+        logger.info(f"Warte {settings.FETCH_INTERVAL_SECONDS} Sekunden...\n")
 
         # Sleep abbrechbar machen
-        for _ in range(settings.fetch_interval_seconds):
+        for _ in range(settings.FETCH_INTERVAL_SECONDS):
             if stop_event.is_set():
                 break
             time.sleep(1)
