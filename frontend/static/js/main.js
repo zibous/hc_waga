@@ -6,7 +6,6 @@ import { initDateSelector } from './dateselector.js';
 let isInitialLoad = true;
 let currentStart = "";
 let currentEnd = "";
-let appVersion = "3.0.1"; // Globale Variable als Fallback für das Konsolen-Log
 
 async function initDashboard() {
     const elFilter = document.getElementById('filter-container');
@@ -160,6 +159,7 @@ function renderStaticInsights(daten) {
 }
 
 // ─── App Info ───────────────────────────────────────────
+let appVersion = "3.0.1"; // Globale Variable als Fallback für das Konsolen-Log
 console.info(
   `%c ⚡ Wasser, Gas Dashboard %c ESM v${appVersion} `,
   'color:#fff;background:#e94560;padding:4px 8px;border-radius:4px 0 0 4px;font-size:11px',
