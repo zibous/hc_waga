@@ -17,6 +17,7 @@ from worker.reader_main import main as reader_main
 from api.consumption import router as consumption_router
 from api.kpi_card import router as kpicard_router
 from api.kpi import router as kpi_router
+from api.meter_closing import router as meter_closing_router
 
 logger = logging.getLogger("MeterReader.Dashboard")
 
@@ -97,6 +98,7 @@ app.state.templates = templates
 app.include_router(consumption_router)
 app.include_router(kpicard_router)
 app.include_router(kpi_router)
+app.include_router(meter_closing_router)
 
 @app.get("/", response_class=HTMLResponse)
 async def dashboard(request: Request):

@@ -2,61 +2,16 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=initial-scale=1.0">
-    <title>Dashboard Verbrauch Gas- und Wasser</title>
-    <!-- Inline Dashboard Icon -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Verbrauch Gas & Wasser</title>
     <link rel="icon" type="image/svg+xml"
-          href="data:image/svg+xml,
-          <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23007bff'>
-            <path d='M3 3h8v8H3V3zm10 0h8v5h-8V3zM3 13h5v8H3v-8zm7 0h11v8H10v-8z'/>
-          </svg>">
-    <!-- Chart.js Bibliothek vorab laden -->
+          href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2338bdf8'><path d='M3 3h8v8H3V3zm10 0h8v5h-8V3zM3 13h5v8H3v-8zm7 0h11v8H10v-8z'/></svg>">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-
-    <link rel="stylesheet" href="static/css/style.css">
+    <link rel="stylesheet" href="static/css/style.bundle.css">
 </head>
-
 <body>
-    <div class="dashboard-container">
-        <header>
-            <h1>📊 Verbrauch Gas- und Wasser</h1>
-            <p class="subtitle">Echtzeit-Verbrauchsüberwachung und Energieanalysen</p>
-        </header>
-
-        <section id="mini-kpi-container" class="cards-grid-modern" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 40px;"></section>
-
-
-        </section>
-
-        <!-- Die Grafikkarte mit integrierter Steuerung -->
-        <section id="chart-container" class="chart-container" style="margin-bottom: 25px; height: auto; min-height: 500px; display: flex; flex-direction: column;">
-
-            <!-- 🔧 NEU: Die Kopfzeile direkt im Chart-Container -->
-            <div id="filter-container" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; width: 100%;">
-                <h2 style="margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--text-main); letter-spacing: -0.03em;">📈 Verbrauchsverlauf</h2>
-            </div>
-
-            <!-- Das eigentliche Diagramm darunter -->
-            <div style="flex: 1; position: relative; min-height: 400px;">
-                <canvas id="consumptionChart"></canvas>
-            </div>
-
-        </section>
-
-
-        <!-- 3. Die Zusammenfassung als Kacheln unter der Grafik -->
-        <section id="kpi-container" class="cards-grid-modern"></section>
-
-        <!-- 4. Historische Monats-Insights und Wärmepumpen-Tabelle ganz unten -->
-        <!-- <section id="insights-container"></section> -->
-    </div>
-
-    <footer>Verbrauchsmonitor v1.0.1 &middot; ESPHOME Meters &middot; Auto-Refresh 60s</footer>
-    <!-- Hauptskript als ESM-Modul laden -->
-    <script type="module" src="static/js/main.js"></script>
+    <div id="app-root"></div>
+    <!-- DEV: <script type="module" src="static/js/v2/main.js"></script> -->
+    <script type="module" src="static/js/v2/main.bundle.js"></script>
 </body>
-
 </html>
