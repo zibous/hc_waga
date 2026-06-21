@@ -45,8 +45,26 @@ export function getAppleIcon(name, size = 16, color = 'currentColor', className 
     drop: `<svg ${cls} style="${finalStyle}" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`,
     flame: `<svg ${cls} style="${finalStyle}" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14 0-5.5 3.5-7.5 0 0 .5 4 2 5s2.17 2.97 2.17 4.73A5.5 5.5 0 0 1 12 16.5a5.5 5.5 0 0 1-3.5-2z"/></svg>`,
     gas: `<svg ${cls} style="${finalStyle}" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`,
-    coin: `<svg ${cls} style="${finalStyle}" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`
+    coin: `<svg ${cls} style="${finalStyle}" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
+
+    // 💧🔥 HINTERGRUND-MOTIV (Gasflamme + Puls + Wassertropfen)
+    bgGasWasser: `<svg ${cls} style="${finalStyle}" viewBox="0 0 800 200">
+      <!-- Gasflamme links -->
+      <path d="M 170 120 C 170 90, 190 60, 205 40 C 210 55, 220 70, 225 80 C 235 65, 245 50, 245 30 C 255 55, 260 85, 245 115 C 235 130, 215 140, 205 140 C 185 140, 170 130, 170 120 Z" fill="currentColor" fill-opacity="0.15" stroke-width="4" />
+      <path d="M 190 120 C 190 105, 200 90, 205 80 C 210 90, 220 105, 220 120 C 220 130, 210 135, 205 135 C 200 135, 190 130, 190 120 Z" fill="currentColor" stroke-width="3" />
+      <!-- Verbindungslinie & Puls startet nach der Flamme -->
+      <path d="M 50 100 L 150 100 M 260 100 L 290 100 L 305 100 L 315 50 L 330 160 L 345 20 L 360 130 L 370 100 L 410 100" stroke-width="5" />
+      <!-- Puls läuft rechts weiter -->
+      <path d="M 410 100 L 460 100 L 470 60 L 485 150 L 500 30 L 515 120 L 525 100 L 580 100" stroke-width="5" />
+      <!-- Wassertropfen rechts -->
+      <path d="M 620 115 C 620 135, 638 150, 660 150 C 682 150, 700 135, 700 115 C 700 95, 660 40, 660 40 C 660 40, 620 95, 620 115 Z" fill="currentColor" fill-opacity="0.15" stroke-width="5" />
+      <!-- Kleiner Glanzpunkt im Tropfen -->
+      <path d="M 640 110 C 640 100, 650 90, 655 85" stroke-width="3" />
+      <path d="M 700 100 L 750 100" stroke-width="5" />
+    </svg>`
   };
+
+
 
   return svgLibrary[name] || `<svg ${cls} style="${finalStyle}" viewBox="0 0 24 24"></svg>`;
 }

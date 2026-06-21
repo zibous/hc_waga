@@ -12,6 +12,8 @@ let isInitialLoad = true;
 let currentStart = '';
 let currentEnd = '';
 
+const STORAGE_THEME_KEY = 'health-theme';
+
 async function handlePeriodChange(start, end) {
   currentStart = start;
   currentEnd = end;
@@ -57,8 +59,25 @@ async function handlePeriodChange(start, end) {
   }
 }
 
+/**
+ * 🌟 Initialisiert das Theme beim App-Start basierend auf dem localStorage
+ */
+function initTheme() {
+  const savedTheme = localStorage.getItem(STORAGE_THEME_KEY) || 'light';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+
+  // Text im Footer passend zum geladenen Zustand setzen
+  const btn = document.getElementById('themeToggleFooter');
+  if (btn) {
+    btn.innerHTML = savedTheme === 'dark' ? '☀️ Helles Design' : '🌙 Dunkles Design';
+  }
+}
+
 function init() {
   buildHTMLSkeleton();
+
+  // 🌟 Theme laden, nachdem das Skelett gebaut wurde
+  initTheme();
 
   // DateSelector initialisieren
   initDateSelector(document.getElementById('ds-container'), handlePeriodChange);
@@ -73,6 +92,26 @@ function init() {
 }
 
 init();
+
+// 🌟 GLOBALER EVENT-LISTENER FÜR DEN FOOTER-UMSCHALTER
+document.addEventListener('click', (event) => {
+  if (event.target && event.target.id === 'themeToggleFooter') {
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    localStorage.setItem(STORAGE_THEME_KEY, nextTheme);
+
+    // Text direkt anpassen
+    event.target.innerHTML = nextTheme === 'dark' ? '☀️ Helles Design' : '🌙 Dunkles Design';
+
+    // Falls deine Chart-Bibliothek in v2 eine Theme-Aktualisierung hat, hier triggern:
+    // (z.B. Chart.js neu zeichnen falls nötig, ansonsten entfällt das)
+    if (currentStart && currentEnd) {
+       handlePeriodChange(currentStart, currentEnd);
+    }
+  }
+});
 
 // ─── App Info ───────────────────────────────────────────
 console.info(
