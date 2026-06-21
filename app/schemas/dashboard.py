@@ -25,6 +25,8 @@ class AutoPeriodRowSchema(BaseModel):
     warmwasser: float
     kaltwasser: float
     gas: float
+    kosten_wasser: float = 0.0
+    kosten_gas: float = 0.0
 
 # ------------------------------------------------------------
 # 3. Statistiken (Mittelwerte & Trends)

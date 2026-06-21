@@ -2,19 +2,23 @@
 import sqlite3
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, date
 from statistics import mean
+
+from core.costs import CostConfig
 
 logger = logging.getLogger("MeterReader.Analysis")
 
 class ConsumptionService:
 
-    def __init__(self, db_file, state_file, wasserpreise: dict, gaspreise: dict):
-        """Initialisiert den Service mit dynamischen Tarif-Wörterbüchern."""
+    def __init__(self, db_file, state_file, wasserpreise: dict = None, gaspreise: dict = None, costs_config: CostConfig = None):
+        """Initialisiert den Service. Bevorzugt costs_config (YAML), Fallback auf Dict-Preise."""
         self.db_file = db_file
         self.state_file = state_file
-        self.wasserpreise = wasserpreise
-        self.gaspreise = gaspreise
+        self.costs = costs_config
+        # Fallback für alte .env-basierte Preise (wird nur genutzt wenn keine costs.yaml da)
+        self.wasserpreise = wasserpreise or {}
+        self.gaspreise = gaspreise or {}
 
     # ------------------------------------------------------------
     # SQL Helper
@@ -164,10 +168,29 @@ class ConsumptionService:
             GROUP BY strftime('{group_key}', datetime(timestamp, 'unixepoch', 'localtime'))
             ORDER BY zeitraum ASC
         """
-        return self._query(sql, (start_ts, end_ts))
+        rows = self._query(sql, (start_ts, end_ts))
+
+        # Kosten pro Bucket berechnen
+        if self.costs:
+            year = start_dt.year
+            ref_date = date(year, start_dt.month, 15)
+            for row in rows:
+                row["kosten_wasser"] = round(self.costs.compute_water_cost(row["wasser"], year), 4)
+                row["kosten_gas"] = round(self.costs.compute_gas_cost(row["gas"], ref_date), 4)
+        else:
+            # Fallback
+            target_year = str(start_dt.year)
+            current_year = str(datetime.now().year)
+            w_preis = self.wasserpreise.get(target_year, self.wasserpreise.get(current_year, 2.50))
+            g_preis = self.gaspreise.get(target_year, self.gaspreise.get(current_year, 0.12))
+            for row in rows:
+                row["kosten_wasser"] = round(row["wasser"] * w_preis, 4)
+                row["kosten_gas"] = round((row["gas"] * 10.46) * g_preis, 4)
+
+        return rows
 
     # ------------------------------------------------------------
-    # Kosten (Ermittelt die Tarife dynamisch pro Kalenderjahr)
+    # Kosten (nutzt CostConfig mit Perioden-Logik)
     # ------------------------------------------------------------
     def compute_costs(self, rows, target_year: str):
         if not rows:
@@ -177,19 +200,31 @@ class ConsumptionService:
                 "kosten_gas": 0
             }
 
-
-        current_year = str(datetime.now().year)
-        w_preis = self.wasserpreise.get(target_year, self.wasserpreise.get(current_year, 2.50))
-        g_preis = self.gaspreise.get(target_year, self.gaspreise.get(current_year, 0.12))
-
         total_wasser = sum(r["wasser"] for r in rows)
         total_warmwasser = sum(r["warmwasser"] for r in rows)
         total_gas = sum(r["gas"] for r in rows)
 
+        if self.costs:
+            # Nutze costs.yaml: Perioden-basierte Preise
+            year = int(target_year)
+            # Für Gas: Mittelpunkt des Jahres als Referenzdatum
+            ref_date = date(year, 6, 15)
+            kosten_gas = self.costs.compute_gas_cost(total_gas, ref_date)
+            kosten_wasser = self.costs.compute_water_cost(total_wasser, year)
+            kosten_warmwasser = self.costs.compute_water_cost(total_warmwasser, year)
+        else:
+            # Fallback: alte .env-basierte Berechnung
+            current_year = str(datetime.now().year)
+            w_preis = self.wasserpreise.get(target_year, self.wasserpreise.get(current_year, 2.50))
+            g_preis = self.gaspreise.get(target_year, self.gaspreise.get(current_year, 0.12))
+            kosten_wasser = total_wasser * w_preis
+            kosten_warmwasser = total_warmwasser * w_preis
+            kosten_gas = (total_gas * 10.46) * g_preis
+
         return {
-            "kosten_wasser": total_wasser * w_preis,
-            "kosten_warmwasser": total_warmwasser * w_preis,
-            "kosten_gas": (total_gas * 10.46) * g_preis
+            "kosten_wasser": kosten_wasser,
+            "kosten_warmwasser": kosten_warmwasser,
+            "kosten_gas": kosten_gas
         }
 
     # ------------------------------------------------------------

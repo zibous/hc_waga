@@ -22,11 +22,14 @@ class KpiService:
     """Aggregiert KPI-Daten aus dem ConsumptionService."""
 
     def __init__(self):
+        from core.costs import CostConfig
+        costs_path = settings.data_dir / "costs.yaml"
         self._service = ConsumptionService(
             db_file=settings.db_file,
             state_file=settings.state_file,
             wasserpreise=settings.WASSERPREISE,
             gaspreise=settings.GASPREISE,
+            costs_config=CostConfig(costs_path),
         )
 
     def get_kpis(self) -> KpiResponse:

@@ -104,15 +104,113 @@ export function renderHistoryTable(verlauf) {
 
   section.style.display = '';
 
-  let h = '<table class="data-table"><thead><tr><th>Zeitraum</th><th>Wasser (m³)</th><th>Warmwasser (m³)</th><th>Gas (m³)</th></tr></thead><tbody>';
+  let h = '<table class="data-table"><thead><tr><th>Zeitraum</th><th>Wasser (m³)</th><th>Warmwasser (m³)</th><th>Gas (m³)</th><th>Kosten Wasser (€)</th><th>Kosten Gas (€)</th><th>Gesamt (€)</th></tr></thead><tbody>';
   verlauf.forEach(v => {
+    const kw = v.kosten_wasser || 0;
+    const kg = v.kosten_gas || 0;
     h += `<tr>
       <td>${v.zeit || v.zeitraum || '–'}</td>
       <td class="n" style="color:var(--color-water)">${F(v.wasser, 3)}</td>
       <td class="n" style="color:var(--color-warmwater)">${F(v.warmwasser, 3)}</td>
       <td class="n" style="color:var(--color-gas)">${F(v.gas, 3)}</td>
+      <td class="n">${F(kw, 3)}</td>
+      <td class="n">${F(kg, 3)}</td>
+      <td class="n" style="font-weight:600">${F(kw + kg, 3)}</td>
     </tr>`;
   });
   h += '</tbody></table>';
   el.innerHTML = h;
+
+  // CSV-Download Button
+  const csvBtn = document.getElementById('csvBtnHistory');
+  if (csvBtn) {
+    csvBtn.onclick = () => exportHistoryCsv(verlauf);
+  }
+}
+
+/**
+ * Exportiert die Historiendaten als CSV-Download
+ */
+function exportHistoryCsv(verlauf) {
+  if (!verlauf || !verlauf.length) return;
+
+  const sep = ';';
+  const header = ['Zeitraum', 'Wasser (m³)', 'Warmwasser (m³)', 'Gas (m³)', 'Kosten Wasser (€)', 'Kosten Gas (€)', 'Gesamt (€)'];
+  const rows = verlauf.map(v => {
+    const kw = v.kosten_wasser || 0;
+    const kg = v.kosten_gas || 0;
+    return [
+      v.zeit || v.zeitraum || '',
+      (v.wasser || 0).toFixed(3),
+      (v.warmwasser || 0).toFixed(3),
+      (v.gas || 0).toFixed(3),
+      kw.toFixed(3),
+      kg.toFixed(3),
+      (kw + kg).toFixed(3)
+    ].join(sep);
+  });
+
+  const csv = '\uFEFF' + header.join(sep) + '\n' + rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `verbrauch_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+
+/**
+ * Rendert die KPI-Zusammenfassung unter dem Verbrauchschart
+ */
+export function renderConsumptionKpi(verlauf) {
+  const el = document.getElementById('consumption-kpi');
+  if (!el || !verlauf || !verlauf.length) return;
+
+  const sumW = verlauf.reduce((s, v) => s + (v.wasser || 0), 0);
+  const sumWW = verlauf.reduce((s, v) => s + (v.warmwasser || 0), 0);
+  const sumG = verlauf.reduce((s, v) => s + (v.gas || 0), 0);
+  const avgW = sumW / verlauf.length;
+  const avgG = sumG / verlauf.length;
+  const trendW = verlauf.length > 1 ? verlauf[verlauf.length - 1].wasser - verlauf[0].wasser : 0;
+  const trendG = verlauf.length > 1 ? verlauf[verlauf.length - 1].gas - verlauf[0].gas : 0;
+
+  const kpi = (dot, label, val) =>
+    `<span class="chart-kpi-item"><span class="kpi-dot" style="background:${dot}"></span>${label} <span class="kpi-val">${val}</span></span>`;
+
+  el.innerHTML = [
+    kpi('#38bdf8', 'Σ Wasser', F(sumW, 2) + ' m³'),
+    kpi('#f43f5e', 'Σ Warm', F(sumWW, 2) + ' m³'),
+    kpi('#fb923c', 'Σ Gas', F(sumG, 2) + ' m³'),
+    kpi('#38bdf8', 'Ø Wasser', F(avgW, 3) + ' m³'),
+    kpi('#fb923c', 'Ø Gas', F(avgG, 3) + ' m³'),
+    kpi('#a855f7', '⇅ Wasser', (trendW >= 0 ? '+' : '') + F(trendW, 3) + ' m³'),
+    kpi('#a855f7', '⇅ Gas', (trendG >= 0 ? '+' : '') + F(trendG, 3) + ' m³'),
+  ].join('');
+}
+
+/**
+ * Rendert die KPI-Zusammenfassung unter dem Kostenchart
+ */
+export function renderCostKpi(verlauf) {
+  const el = document.getElementById('cost-kpi');
+  if (!el || !verlauf || !verlauf.length) return;
+
+  const sumKW = verlauf.reduce((s, v) => s + (v.kosten_wasser || 0), 0);
+  const sumKG = verlauf.reduce((s, v) => s + (v.kosten_gas || 0), 0);
+  const sumTotal = sumKW + sumKG;
+  const avgTotal = sumTotal / verlauf.length;
+  const maxDay = Math.max(...verlauf.map(v => (v.kosten_wasser || 0) + (v.kosten_gas || 0)));
+
+  const kpi = (dot, label, val) =>
+    `<span class="chart-kpi-item"><span class="kpi-dot" style="background:${dot}"></span>${label} <span class="kpi-val">${val}</span></span>`;
+
+  el.innerHTML = [
+    kpi('#38bdf8', 'Σ Wasser', F(sumKW, 2) + ' €'),
+    kpi('#fb923c', 'Σ Gas', F(sumKG, 2) + ' €'),
+    kpi('#a855f7', 'Σ Gesamt', F(sumTotal, 2) + ' €'),
+    kpi('#94a3b8', 'Ø/Eintrag', F(avgTotal, 3) + ' €'),
+    kpi('#ef4444', 'Max', F(maxDay, 3) + ' €'),
+  ].join('');
 }

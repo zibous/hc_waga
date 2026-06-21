@@ -3,8 +3,8 @@
 
 import { buildHTMLSkeleton } from './layout.js';
 import { initDateSelector } from './dateselector.js';
-import { initChart, updateChartData } from './chart.js';
-import { renderLiveCards, renderKpiCards, updateTimestamp, renderHistoryTable } from './dataView.js';
+import { initChart, updateChartData, initCostChart } from './chart.js';
+import { renderLiveCards, renderKpiCards, updateTimestamp, renderHistoryTable, renderConsumptionKpi, renderCostKpi } from './dataView.js';
 import { loadClosings } from './closingView.js';
 import { formatChartLabels } from './utils.js';
 
@@ -39,6 +39,13 @@ async function handlePeriodChange(start, end) {
         updateChartData(formatted);
       }
 
+      // Kosten-Chart
+      initCostChart('costChart', formatted);
+
+      // KPI-Bars unter den Charts
+      renderConsumptionKpi(formatted);
+      renderCostKpi(formatted);
+
       // KPI-Cards (unter dem Chart)
       renderKpiCards(daten, daten.verlauf);
 
@@ -69,7 +76,7 @@ init();
 
 // ─── App Info ───────────────────────────────────────────
 console.info(
-  '%c 💧 Wasser & Gas Dashboard %c ESM v2.0.0 ',
+  '%c 💧 Wasser & Gas Dashboard %c ESM v2.1.0 ',
   'color:#fff;background:#0ea5e9;padding:4px 8px;border-radius:4px 0 0 4px;font-size:11px',
   'color:#1a1a2e;background:#a8dadc;padding:4px 8px;border-radius:0 4px 4px 0;font-size:11px'
 );
