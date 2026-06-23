@@ -84,9 +84,32 @@ clean: ## Remove cache files
 	@find . -name "*.pyc" -delete 2>/dev/null || true
 
 backup: ## Backup database
-	@cp data/database.db data/database.db.bak.$$(date +%Y%m%d) 2>/dev/null && \
-		echo "✅ Backup: data/database.db.bak.$$(date +%Y%m%d)" || \
-		echo "❌ Keine database.db gefunden"
+	@cp data/meter_history.db data/meter_history.db.bak.$$(date +%Y%m%d) 2>/dev/null && \
+		echo "✅ Backup: data/meter_history.db.bak.$$(date +%Y%m%d)" || \
+		echo "❌ Keine meter_history.db gefunden"
+
+db-refresh: ## InfluxDB → scripts/data/meter_history.db → Produktions-DB → Container restart
+	@echo "1️⃣  InfluxDB-Export starten..."
+	@cd scripts && $(PYTHON) _gasmeterdata.py
+	@echo ""
+	@echo "2️⃣  Prüfe ob Daten vorhanden..."
+	@test -f scripts/data/meter_history.db || (echo "❌ scripts/data/meter_history.db nicht gefunden!" && exit 1)
+	@echo "   $$(sqlite3 scripts/data/meter_history.db 'SELECT COUNT(*) FROM meter_logs;') Zeilen in scripts/data/meter_history.db"
+	@echo ""
+	@echo "3️⃣  Backup der Produktions-DB..."
+	@cp data/meter_history.db data/meter_history.db.bak.$$(date +%Y%m%d_%H%M) 2>/dev/null && \
+		echo "   ✅ Backup: data/meter_history.db.bak.$$(date +%Y%m%d_%H%M)" || \
+		echo "   ⚠️  Keine bestehende Produktions-DB (Neuinstallation?)"
+	@echo ""
+	@echo "4️⃣  Scripts-DB als Produktions-DB setzen..."
+	@cp scripts/data/meter_history.db data/meter_history.db
+	@echo "   ✅ Kopiert"
+	@echo ""
+	@echo "5️⃣  Container restarten..."
+	@docker restart hc_waga
+	@echo "   ✅ hc_waga neu gestartet"
+	@echo ""
+	@echo "🎉 Fertig! Dashboard sollte jetzt aktuelle Daten zeigen."
 
 graph:
 	pyreverse app -o png

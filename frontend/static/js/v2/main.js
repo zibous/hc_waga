@@ -53,6 +53,21 @@ async function handlePeriodChange(start, end) {
 
       // Historiendaten-Tabelle
       renderHistoryTable(formatted);
+
+      // Status-Banner entfernen falls vorhanden
+      const banner = document.getElementById('no-data-banner');
+      if (banner) banner.remove();
+    } else {
+      // Keine Daten – Hinweis anzeigen
+      let banner = document.getElementById('no-data-banner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'no-data-banner';
+        banner.style.cssText = 'padding:16px;margin:12px 0;border-radius:10px;background:var(--bg3,#22263a);border:1px solid var(--orange,#f59e0b);color:var(--orange,#f59e0b);text-align:center;font-weight:600;font-size:14px;';
+        const chartEl = document.getElementById('consumptionChart');
+        if (chartEl) chartEl.parentNode.insertBefore(banner, chartEl);
+      }
+      banner.textContent = `⚠ Keine Messdaten für den gewählten Zeitraum (${start} – ${end})`;
     }
   } catch (err) {
     console.error('API-Fehler:', err);

@@ -1,178 +1,77 @@
-# Production 2024: Heizung Medien-Zähler (Wasser, Gas, Warmwasser) & Sensorik
+# hc_waga – Medien-Zähler Dashboard (Wasser, Gas, Warmwasser)
 
-Dieses Projekt basiert auf **ESPHOME (ESP32)** und dient der präzisen Erfassung und Übertragung von Zählerständen von GAS, Wasser, Warmwasser im Heizraum. Die erfassten Daten werden über eine lokale HTTP-REST-API bereitgestellt, zyklisch über ein Verarbeitungs-Skript abgefragt und in einer lokalen **SQLite-Datenbank** persistent gespeichert.
+Erfasst Zählerstände von Wasser, Gas und Warmwasser über ESP32-Sensoren (ESPHome) und stellt diese über ein Web-Dashboard mit historischen Verbrauchsanalysen bereit.
 
-## 📋 Systemübersicht
+## Systemübersicht
 
-*   **Hardware:** ESPHOME (ESP32) GERÄTE
-*   **Standort:** Heizraum
-*   **Firmware:** ESPHome 2024.8.1
-*   **Protokolle:** HTTP REST-API (Port 80) & Home Assistant API (Port 6053)
-*   **Datenbank:** SQLite 3 (Lokale dateibasierte Speicherung)
+| Komponente | Details |
+|---|---|
+| Hardware | ESP32 / ATOM Lite (ESPHome) |
+| Standort | Heizraum |
+| Sensoren | Wasser (Impuls), Gas (optisch), Warmwasser (Impuls) |
+| Protokoll | HTTP REST-API (Port 80) |
+| Datenbank | SQLite 3 (`meter_history.db`) |
+| Dashboard | FastAPI + Chart.js |
+| Container | Docker, Port 5043 → 5027 intern |
 
-
-```bash
-.
-├── app
-│   ├── api
-│   │   └── consumption.py
-│   ├── core
-│   │   ├── app_config.py
-│   │   └── __init__.py
-│   ├── dashboard_server.py
-│   ├── data
-│   │   ├── meter_history.db
-│   │   ├── meter_history.db.bak
-│   │   └── meter_state.json
-│   ├── models
-│   │   ├── base.py
-│   │   └── __init__.py
-│   ├── schemas
-│   │   └── dashboard.py
-│   ├── services
-│   │   ├── analysis.py
-│   │   ├── database.py
-│   │   ├── __init__.py
-│   │   ├── meter_service.py
-│   │   ├── reader_service.py
-│   │   └── storage.py
-│   ├── static
-│   │   ├── css
-│   │   │   └── style.css
-│   │   └── js
-│   │       ├── chart.js
-│   │       ├── components.js
-│   │       ├── dateselector.js
-│   │       └── main.js
-│   ├── templates
-│   │   └── index.html
-│   └── worker
-│       ├── __init__.py
-│       └── reader_main.py
-├── logs
-├── Makefile
-├── pyproject.toml
-├── README.md
-├── requirements.txt
-├── scripts
-└── testcases
-```
-
-
----
-
-## 🏛️ Aktualisierte Systemarchitektur (4‑Schichten‑Modell)
-
-Das Gesamtsystem teilt sich in drei logische Schichten auf, um Datenerfassung, Logik und Speicherung strikt zu trennen:
-
-```text
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ 1. ERFASSUNGSSCHICHT (ESPHome / Hardware / JSON-State)                       │
-│    - ATOM Lite / ESP32 liest Wasser, Gas, Warmwasser via Impuls              │
-│    - Stellt lokale REST-API-Endpunkte bereit                                 │
-│    - `meter_state.json`: Hält die absolut aktuellen Live-Raten im RAM-Cache  │
-└───────────────────────────────────────────────┬──────────────────────────────┘
-                                                │ HTTP GET / JSON-I/O
-                                                ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ 2. WORKER-SCHICHT (Reader-Thread & State-Persistenz)                         │
-│    - Läuft als autonomer Hintergrund-Thread im FastAPI-Prozess (alle 60s)    │
-│    - Holt Messwerte via `run_cycle()` von den ESP-Sensoren                   │
-│    - Sichert fortlaufende Gesamtzählerstände im lokalen Dateisystem          │
-│    - Schreibt Intervalldaten direkt in die SQLite-Datenbank                  │
-└───────────────────────────────────────────────┬──────────────────────────────┘
-                                                │ SQL (Kurzlebige Conns)
-                                                ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ 3. DATEN- & LOGIKSCHICHT (SQLite & ConsumptionService)                       │
-│    - DB: `meter_history.db` (DELETE-Journal-Modus, keine WAL/SHM-Dateien)    │
-│    - View: `dashboard_verbrauch` liefert aggregierte Intervalle (Deltas)     │
-│    - `ConsumptionService`: Berechnet dynamisch Zeitauflösungen, KPIs,        │
-│       Statistiken (Mittelwerte, Trends) und Kosten anhand der .env-Preise    │
-└───────────────────────────────────────────────┬──────────────────────────────┘
-                                                │ Dynamische JSON-Pakete
-                                                ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ 4. PRÄSENTATIONSSCHICHT (FastAPI + Jinja2 + REST API)                        │
-│    - Route `/` lädt das Basis-Layout dynamisch via Jinja2-Templates          │
-│    - `/static/*` liefert die statischen Assets (CSS, main.js, chart.js)      │
-│    - `/api/v1/consumption/range` (Einziger Endpunkt für alle Messdaten)      │
-│    - Clientseitiges JavaScript übernimmt das finale Daten-Rendering in UI    │
-└──────────────────────────────────────────────────────────────────────────────┘
+## Architektur
 
 ```
-
----
-
-## 🛠️ Datenfluss & Verarbeitung (Flowchart)
-
-```text
-
- [ ESP32 Wasser ]      [ ESP32 Gas ]      [ ESP32 Warmwasser ]
-        │                   │                    │
-        └─────────────── HTTP GET (Polling) ─────┘
-                       alle 60 Sekunden
-                               │
-                               ▼
-                 ┌──────────────────────────┐
-                 │   Reader-Worker (Thread) │ ──► Schreibt Zählerstände in
-                 │   run_cycle()            │     `meter_state.json` (Live)
-                 └─────────────┬────────────┘
-                               │
-                               ▼
-                 ┌──────────────────────────┐
-                 │    meter_history.db      │
-                 │   (Tabelle: meter_logs)  │
-                 └─────────────┬────────────┘
-                               │
-                               ▼
-                 ┌──────────────────────────┐
-                 │ View dashboard_verbrauch │
-                 └─────────────┬────────────┘
-                               │
-                               ▼
-                 ┌──────────────────────────┐
-                 │    ConsumptionService    │ ◄── Lädt aktuelle Live-Raten
-                 │    load_all(start, end)  │     aus `meter_state.json`
-                 └─────────────┬────────────┘
-                               │
-                               ▼
-                 ┌──────────────────────────┐
-                 │   FastAPI API-Endpunkt   │
-                 │ /api/v1/consumption/range│
-                 └─────────────┬────────────┘
-                               │ JSON (verlauf + live + kpi)
-                               ▼
-                 ┌──────────────────────────┐
-                 │    JS Frontend-UI        │
-                 │  - Zeichnet Chart.js     │
-                 │  - Befüllt KPI-Karten    │
-                 └──────────────────────────┘
-
+ESP32 Sensoren (HTTP GET, alle 60s)
+        │
+        ▼
+┌──────────────────────────┐
+│ Worker-Thread (Reader)   │ → meter_state.json (Live)
+│ run_cycle() + DB-Upsert  │ → meter_history.db (Stündlich)
+└──────────────┬───────────┘
+               │
+               ▼
+┌──────────────────────────┐
+│ ConsumptionService       │ ← Zeitraum-Aggregation, KPIs, Kosten
+│ load_all(start, end)     │
+└──────────────┬───────────┘
+               │
+               ▼
+┌──────────────────────────┐
+│ FastAPI REST-API          │
+│ /api/v1/consumption/range │
+└──────────────┬───────────┘
+               │ JSON
+               ▼
+┌──────────────────────────┐
+│ Frontend (Chart.js)      │
+│ DateSelector + KPI-Cards │
+└──────────────────────────┘
 ```
 
----
+## Sensor-Endpunkte (ESP32)
 
-## 🗄️ SQLite Datenbankstruktur (Schema)
+| Zähler | URL | Meter-ID |
+|---|---|---|
+| Wasser | `http://10.1.1.xxx/sensor/wasseruhr_anzeige` | 1 |
+| Gas | `http://10.1.1.xxx/sensor/wug_gasz_hler_anzeige` | 2 |
+| Warmwasser | `http://10.1.1.xxx/sensor/heizung_warmwasser_anzeige` | 3 |
 
-Die Zählerstände werden in einer relationalen Tabelle strukturiert abgelegt. Das relationale Schema sichert die Rückverfolgbarkeit jedes Verbrauchszeitpunkts.
+## Datenbank
 
-### Tabellendefinition: `meter_readings`
+### Tabelle `meter_logs`
 
 ```sql
-CREATE TABLE meter_readings (
+CREATE TABLE meter_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    timestamp TEXT NOT NULL,          -- Format: YYYY-MM-DD HH:MM:SS (normalisierte CEST-Zeit)
-    meter_type TEXT NOT NULL,         -- 'WASSER', 'GAS' oder 'WARMWASSER'
-    total_value REAL NOT NULL,        -- Absoluter Zählerstand in m³ (z. B. 127.278)
-    consumption REAL DEFAULT 0.0      -- Berechneter Verbrauch seit der letzten Messung
+    timestamp INTEGER NOT NULL,      -- Unix-Timestamp (auf volle Stunde gerundet)
+    meter_id INTEGER NOT NULL,       -- 1=Wasser, 2=Gas, 3=Warmwasser
+    total REAL NOT NULL,             -- Absoluter Zählerstand (m³)
+    current REAL NOT NULL,           -- Verbrauch dieser Stunde (m³)
+    last REAL NOT NULL,              -- Vorheriger Zählerstand (m³)
+    UNIQUE(meter_id, timestamp)
 );
 ```
 
-### 🔧 Virtuelle Pivot-Ansicht
+### View `dashboard_verbrauch`
 
 ```sql
-CREATE VIEW IF NOT EXISTS dashboard_verbrauch AS
+CREATE VIEW dashboard_verbrauch AS
 SELECT
     timestamp,
     datetime(timestamp, 'unixepoch', 'localtime') AS zeit,
@@ -181,59 +80,97 @@ SELECT
     SUM(CASE WHEN meter_id = 3 THEN current ELSE 0 END) AS warmwasser
 FROM meter_logs
 GROUP BY timestamp;
-
 ```
 
-> SELECT zeit, wasser, gas, warmwasser FROM dashboard_verbrauch ORDER BY timestamp DESC;
+## API
 
+| Endpoint | Beschreibung |
+|---|---|
+| `GET /api/v1/consumption/range?start=YYYY-MM-DD&end=YYYY-MM-DD` | Verbrauchsdaten für Zeitraum |
+| `GET /api/kpicard` | KPI-Card HTML-Fragment |
+| `GET /api/meter-closing?months=N` | Monatsabschluss-Zählerstände |
+| `GET /health/reader` | Health-Check (Worker-Status) |
+| `GET /` | Dashboard-UI |
 
-### Indizes für performante Abfragen (Optimierung)
-Um historische Verbrauchsanalysen (z. B. Monats- oder Tagesberichte) zu beschleunigen, existiert ein kombinierter Index auf Zeitstempel und Medium:
+### API-Response Struktur
 
-```sql
-CREATE INDEX idx_timestamp_type ON meter_readings (timestamp, meter_type);
+```json
+{
+  "ts": "2026-06-23T17:03:33",
+  "version": "20260531v1",
+  "live": { "watermeter": 173.528, "warmwasser": 128.822, "gasmeter": 32423.73 },
+  "verlauf": [
+    { "zeitraum": "17:00", "wasser": 0.014, "warmwasser": 0.0, "kaltwasser": 0.014, "gas": 0.0 }
+  ],
+  "kpi": { "verbrauch_total_wasser": 0.014, "kosten": { ... }, "stats": { ... } }
+}
 ```
 
-### Standard-Abfrage (Konvertierung in Lokalzeit)
+## Makefile-Targets
 
-```sql
-SELECT
-    id,
-    -- Rechnet den Unix-Timestamp in ein lesbares Datumsformat der Server-Lokalzeit um:
-    datetime(timestamp, 'unixepoch', 'localtime') AS lokalzeit,
-    meter_id,
-    total AS zaehlerstand_gesamt,
-    current AS verbrauch_aktuelle_stunde
-FROM
-    meter_logs
-ORDER BY
-    timestamp DESC;
+| Target | Beschreibung |
+|---|---|
+| `make run` | Startet lokal mit uvicorn |
+| `make dev` | Startet mit Auto-Reload |
+| `make up` | Docker Container starten |
+| `make down` | Docker Container stoppen |
+| `make restart` | Docker Container restarten |
+| `make logs` | Docker Logs anzeigen |
+| `make backup` | Backup der Produktions-DB |
+| `make db-refresh` | InfluxDB-Export → Produktions-DB → Container-Restart |
+| `make jsbuild` | JS + CSS Bundle bauen |
+| `make clean` | Cache-Dateien aufräumen |
+
+### `make db-refresh` – Datenbank-Aktualisierung
+
+Holt historische Daten aus InfluxDB und setzt sie als neue Produktions-DB ein:
+
+1. Führt `scripts/_gasmeterdata.py` aus (InfluxDB → `scripts/data/meter_history.db`)
+2. Prüft ob Daten vorhanden sind
+3. Erstellt Backup der aktuellen Produktions-DB
+4. Kopiert Scripts-DB als neue Produktions-DB
+5. Restartet den Container
+
+Nützlich wenn der Worker ausgefallen ist und Lücken in der DB entstanden sind.
+
+## Projektstruktur
+
+```
+hc_waga/
+├── app/
+│   ├── api/              # FastAPI-Router (consumption, kpi, meter_closing)
+│   ├── core/             # Config, Costs
+│   ├── frontend/         # Static Files + Templates (Fallback)
+│   ├── models/           # MeterReading Datenklasse
+│   ├── schemas/          # Pydantic Response-Schemas
+│   ├── services/         # analysis, database, reader_service, storage
+│   ├── worker/           # reader_main.py (Hintergrund-Thread)
+│   └── main.py           # FastAPI App + Lifespan
+├── frontend/
+│   ├── static/
+│   │   ├── css/
+│   │   └── js/v2/        # Chart, DateSelector, Tiles, Main
+│   └── templates/
+│       └── index.html
+├── data/
+│   └── meter_history.db  # Produktions-Datenbank
+├── scripts/
+│   ├── _gasmeterdata.py  # InfluxDB → SQLite Migration
+│   └── data/             # Migrations-Output DB + Backups
+├── docker-compose.yml
+├── Dockerfile
+├── Makefile
+├── .env
+└── requirements.txt
 ```
 
+## Bekannte Probleme
 
----
+- **Gas-Sensor WLAN instabil**: Der ESP32 am Gaszähler (10.1.1.246) hat sporadisch hohen Paketverlust. Der Worker überlebt Timeouts (seit Fix 2026-06-23), loggt Fehler und versucht es beim nächsten Zyklus erneut.
+- **Worker-Thread-Absturz**: Vor dem Fix konnte eine unbehandelte Exception in `run_cycle()` den gesamten Worker-Thread killen. Die DB wurde dann nicht mehr beschrieben, obwohl die API weiterhin 200 OK lieferte. Fix: `run_cycle()` ist jetzt in try/except eingebettet.
 
-## 🌐 HTTP REST-API Spezifikation
+## Hardware
 
-### 1. Zählerstand auslesen (GET)
-*   **URL:** `http://<GERÄTE_IP>/sensor/heizung_warmwasser_anzeige`
-*   **Methode:** `GET`
-*   **Antwort-Beispiel:** `{"id": "sensor-heizung_warmwasser_anzeige", "state": "127.278", "value": 127.278}`
-
-
----
-
-## ⚠️ Wichtige Betriebs- und Stabilitätshinweise
-
-1.  **Speicheroptimierung (Webserver v1 vs. v3):**
-    Aufgrund des begrenzten RAMs des ATOM Lite wird dringend empfohlen, im `web_server`-Block `version: 1` und `local: true` zu nutzen. Dies verhindert Abstürze (HTTP 404 / Timeouts), die durch den ressourcenintensiven Rendering-Prozess der Version 3 entstehen.
-
-2.  **Log-Level im produktiven Einsatz:**
-    Für den dauerhaften Betrieb sollte `log_level: "WARN"` gesetzt sein. Ein zu hohes Log-Level (`DEBUG`) bei einer seriellen Baudrate von `9600` blockiert den Hauptprozessor bei hoher Impulsdichte und führt zu Paketverlusten im WLAN (hohe Ping-Zeiten > 5000 ms).
-
-3.  **SQLite Schreibzyklen:**
-    Die SQLite-Datenbank sollte auf dem Host-System (z. B. Raspberry Pi oder Server) betrieben werden, **nicht** auf der SD-Karte direkt als permanenter Schreib-Stream. Nutzen Sie Write-Ahead-Logging (WAL-Modus) in SQLite, um Schreibzugriffe zu minimieren und Sperren zu verhindern.
-
-## Hardare
-
-Warmwasserzähler: https://www.energie-zaehler.com/epages/61422236.sf/de_DE/?ObjectID=650212508
+- Warmwasserzähler: https://www.energie-zaehler.com/epages/61422236.sf/de_DE/?ObjectID=650212508
+- Gas: Optischer Sensor am Balgengaszähler (ESPHome pulse_meter)
+- Wasser: Impulszähler an der Wasseruhr (ESPHome pulse_counter)

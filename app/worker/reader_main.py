@@ -39,7 +39,10 @@ def main(stop_event=None):
         # Health-Check aktualisieren
         last_cycle_timestamp = datetime.now(timezone.utc).isoformat()
 
-        run_cycle(state, settings.meters_config)
+        try:
+            run_cycle(state, settings.meters_config)
+        except Exception as e:
+            logger.error(f"Fehler im Abrufezyklus: {e}", exc_info=True)
 
         now_utc = datetime.now(timezone.utc)
         current_hour_utc = now_utc.replace(minute=0, second=0, microsecond=0)
