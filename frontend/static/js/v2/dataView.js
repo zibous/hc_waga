@@ -162,7 +162,7 @@ function exportHistoryCsv(verlauf) {
 
 
 /**
- * Rendert die KPI-Zusammenfassung unter dem Verbrauchschart
+ * Rendert die KPI-Zusammenfassung unter dem Verbrauchschart (Badge-Layout)
  */
 export function renderConsumptionKpi(verlauf) {
   const el = document.getElementById('consumption-kpi');
@@ -176,22 +176,25 @@ export function renderConsumptionKpi(verlauf) {
   const trendW = verlauf.length > 1 ? verlauf[verlauf.length - 1].wasser - verlauf[0].wasser : 0;
   const trendG = verlauf.length > 1 ? verlauf[verlauf.length - 1].gas - verlauf[0].gas : 0;
 
-  const kpi = (dot, label, val) =>
-    `<span class="chart-kpi-item"><span class="kpi-dot" style="background:${dot}"></span>${label} <span class="kpi-val">${val}</span></span>`;
+  const badge = (value, label, color = 'var(--text)') =>
+    `<div style="display:flex;flex-direction:column;align-items:center;padding:8px 14px;border:1px solid var(--border,#334155);border-radius:10px;background:var(--surface,#1e2235);min-width:90px;">
+      <span style="font-size:1.1rem;font-weight:700;color:${color};line-height:1.2;">${value}</span>
+      <span style="font-size:.65rem;color:var(--text-muted,#94a3b8);margin-top:2px;white-space:nowrap;">${label}</span>
+    </div>`;
 
-  el.innerHTML = [
-    kpi('#38bdf8', 'Σ Wasser', F(sumW, 2) + ' m³'),
-    kpi('#f43f5e', 'Σ Warm', F(sumWW, 2) + ' m³'),
-    kpi('#fb923c', 'Σ Gas', F(sumG, 2) + ' m³'),
-    kpi('#38bdf8', 'Ø Wasser', F(avgW, 3) + ' m³'),
-    kpi('#fb923c', 'Ø Gas', F(avgG, 3) + ' m³'),
-    kpi('#a855f7', '⇅ Wasser', (trendW >= 0 ? '+' : '') + F(trendW, 3) + ' m³'),
-    kpi('#a855f7', '⇅ Gas', (trendG >= 0 ? '+' : '') + F(trendG, 3) + ' m³'),
-  ].join('');
+  el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 0;">` +
+    badge(F(sumW, 2), 'Σ Wasser m³', '#38bdf8') +
+    badge(F(sumWW, 2), 'Σ Warmwasser m³', '#f43f5e') +
+    badge(F(sumG, 2), 'Σ Gas m³', '#fb923c') +
+    badge(F(avgW, 3), 'Ø Wasser m³', '#38bdf8') +
+    badge(F(avgG, 3), 'Ø Gas m³', '#fb923c') +
+    badge((trendW >= 0 ? '+' : '') + F(trendW, 3), '⇅ Wasser m³', '#a855f7') +
+    badge((trendG >= 0 ? '+' : '') + F(trendG, 3), '⇅ Gas m³', '#a855f7') +
+    `</div>`;
 }
 
 /**
- * Rendert die KPI-Zusammenfassung unter dem Kostenchart
+ * Rendert die KPI-Zusammenfassung unter dem Kostenchart (Badge-Layout)
  */
 export function renderCostKpi(verlauf) {
   const el = document.getElementById('cost-kpi');
@@ -203,14 +206,17 @@ export function renderCostKpi(verlauf) {
   const avgTotal = sumTotal / verlauf.length;
   const maxDay = Math.max(...verlauf.map(v => (v.kosten_wasser || 0) + (v.kosten_gas || 0)));
 
-  const kpi = (dot, label, val) =>
-    `<span class="chart-kpi-item"><span class="kpi-dot" style="background:${dot}"></span>${label} <span class="kpi-val">${val}</span></span>`;
+  const badge = (value, label, color = 'var(--text)') =>
+    `<div style="display:flex;flex-direction:column;align-items:center;padding:8px 14px;border:1px solid var(--border,#334155);border-radius:10px;background:var(--surface,#1e2235);min-width:90px;">
+      <span style="font-size:1.1rem;font-weight:700;color:${color};line-height:1.2;">${value}</span>
+      <span style="font-size:.65rem;color:var(--text-muted,#94a3b8);margin-top:2px;white-space:nowrap;">${label}</span>
+    </div>`;
 
-  el.innerHTML = [
-    kpi('#38bdf8', 'Σ Wasser', F(sumKW, 2) + ' €'),
-    kpi('#fb923c', 'Σ Gas', F(sumKG, 2) + ' €'),
-    kpi('#a855f7', 'Σ Gesamt', F(sumTotal, 2) + ' €'),
-    kpi('#94a3b8', 'Ø/Eintrag', F(avgTotal, 3) + ' €'),
-    kpi('#ef4444', 'Max', F(maxDay, 3) + ' €'),
-  ].join('');
+  el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 0;">` +
+    badge(F(sumKW, 2) + ' €', 'Σ Wasser', '#38bdf8') +
+    badge(F(sumKG, 2) + ' €', 'Σ Gas', '#fb923c') +
+    badge(F(sumTotal, 2) + ' €', 'Σ Gesamt', '#a855f7') +
+    badge(F(avgTotal, 3) + ' €', 'Ø/Eintrag', 'var(--text)') +
+    badge(F(maxDay, 3) + ' €', 'Max', '#ef4444') +
+    `</div>`;
 }
