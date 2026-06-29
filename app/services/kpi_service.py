@@ -5,7 +5,7 @@ import logging
 from datetime import datetime, timedelta
 
 from core.app_conf import settings
-from schemas.kpi import KpiHero, KpiIndicator, KpiResponse
+from schemas.kpi import KpiHero, KpiIndicator, KpiMetric, KpiResponse
 from services.analysis import ConsumptionService
 
 logger = logging.getLogger("MeterReader.KPI")
@@ -98,4 +98,9 @@ class KpiService:
                 values=sparkline,
                 trend_pct=trend_pct,
             ),
+            metrics=[
+                KpiMetric(label="Gas", value=round(total_gas, 1), unit="kWh"),
+                KpiMetric(label="Kosten", value=kosten_total, unit="€"),
+                KpiMetric(label="Ø/Tag", value=round(total_wasser / max(days_this_month, 1), 2), unit="m³"),
+            ],
         )
