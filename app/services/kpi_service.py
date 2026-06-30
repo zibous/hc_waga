@@ -43,10 +43,13 @@ class KpiService:
         total_wasser = sum(r["wasser"] for r in rows) if rows else 0.0
         total_gas = sum(r["gas"] for r in rows) if rows else 0.0
 
-        # Sparkline: Tagesverbrauch Wasser der letzten 7 Tage
+        # Sparkline: Tagesverbrauch der letzten 7 Tage (Wasser, Warmwasser, Gas)
         week_start = (now - timedelta(days=6)).strftime("%Y-%m-%d")
         week_rows = self._service.load_period_auto(start=week_start, end=today)
-        sparkline = [round(r["wasser"], 2) for r in week_rows] if week_rows else []
+
+        wasser_days = [round(r["wasser"], 3) for r in week_rows] if week_rows else []
+        warmwasser_days = [round(r.get("warmwasser", 0), 3) for r in week_rows] if week_rows else []
+        gas_days = [round(r["gas"], 3) for r in week_rows] if week_rows else []
 
         # Vormonat für Trend-Berechnung
         prev_month_end = now.replace(day=1) - timedelta(days=1)
@@ -94,8 +97,12 @@ class KpiService:
             ),
             detail=f"Monat {monat_name} {now.year}",
             indicator=KpiIndicator(
-                type="sparkline",
-                values=sparkline,
+                type="groupbars",
+                series=[
+                    {"label": "Wasser", "values": wasser_days, "color": "#22d3ee"},
+                    {"label": "Warmwasser", "values": warmwasser_days, "color": "#f43f5e"},
+                    {"label": "Gas", "values": gas_days, "color": "#f97316"},
+                ],
                 trend_pct=trend_pct,
             ),
             metrics=[

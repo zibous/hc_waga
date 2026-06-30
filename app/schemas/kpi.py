@@ -12,13 +12,14 @@ from pydantic import BaseModel
 class KpiIndicator(BaseModel):
     """Visueller Indikator für die KPI-Karte."""
 
-    type: str  # "gauge" | "sparkline" | "segments" | "trend" | "none"
+    type: str  # "gauge" | "sparkline" | "groupbars" | "none"
     min: float | None = None
     max: float | None = None
     value: float | None = None
-    values: list[float] | None = None  # für sparkline
+    values: list[float] | None = None  # für sparkline/barchart
     zones: list[dict[str, Any]] | None = None  # für gauge/segments
     trend_pct: float | None = None  # für trend
+    series: list[dict[str, Any]] | None = None  # für groupbars [{label, values, color}]
 
 
 class KpiHero(BaseModel):
