@@ -120,7 +120,7 @@ class AppSettings(BaseSettings):
     # 🔧 KPI Dashboard
     # ---------------------------------------------------------
     KPI_APP_ID: str = "hc_waga"
-    KPI_APP_NAME: str = "Medienzähler"
+    KPI_APP_NAME: str = "Verbrauch Gas & Wasser"
     KPI_ICON: str = "water_drop"
     KPI_URL: str = "http://nuc:5043"
 

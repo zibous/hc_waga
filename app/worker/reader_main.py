@@ -18,15 +18,17 @@ logger = logging.getLogger("MeterReader")
 # Health-Check Variable (muss auf Modulebene stehen!)
 # --------------------------------------------------
 last_cycle_timestamp = None
+meter_state = {}  # Wird nach erstem Zyklus befüllt
 
 
 def main(stop_event=None):
-    global last_cycle_timestamp
+    global last_cycle_timestamp, meter_state
 
     logger.info("Starte ESP32 Meter Reader Service...")
 
     init_db()
     state = load_persisted_state(settings.meters_config)
+    meter_state = state
 
     # Falls kein stop_event übergeben wurde (z. B. direkter Start)
     if stop_event is None:

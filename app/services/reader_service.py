@@ -3,8 +3,15 @@ from typing import Dict, List, Optional
 from models.base import MeterReading
 from services.meter_service import fetch_meter
 from services.storage import save_persisted_state
+from core.webhook import notify_ha
 
 logger = logging.getLogger("MeterReader.Cycle")
+
+# Tracking: Aufeinanderfolgende Fehler pro Sensor
+_consecutive_failures: Dict[str, int] = {}
+_alert_sent: Dict[str, bool] = {}
+
+ALERT_AFTER_FAILURES = 3
 
 
 def is_valid_url(url: Optional[str]) -> bool:
@@ -56,8 +63,24 @@ def run_cycle(
 
             state[name] = new_reading
             state_changed = True
+
+            # Recovery: War vorher offline → jetzt wieder online
+            if _alert_sent.get(name, False):
+                _alert_sent[name] = False
+                notify_ha("sensor_online", sensor=name, url=url)
+            _consecutive_failures[name] = 0
         else:
             logger.warning(f"[{name:<11}] Abruf fehlgeschlagen.")
+            _consecutive_failures[name] = _consecutive_failures.get(name, 0) + 1
+
+            if _consecutive_failures[name] >= ALERT_AFTER_FAILURES and not _alert_sent.get(name, False):
+                _alert_sent[name] = True
+                notify_ha(
+                    "sensor_offline",
+                    sensor=name,
+                    url=url,
+                    consecutive_failures=_consecutive_failures[name],
+                )
 
     if state_changed:
         save_persisted_state(state)
