@@ -1,6 +1,19 @@
 # hc_waga – Medien-Zähler Dashboard (Wasser, Gas, Warmwasser)
 
-Erfasst Zählerstände von Wasser, Gas und Warmwasser über ESP32-Sensoren (ESPHome) und stellt diese über ein Web-Dashboard mit historischen Verbrauchsanalysen bereit.
+Erfasst Zählerstände von Wasser, Gas und Warmwasser über ESP32-Sensoren (ESPHome) und stellt diese über ein Web-Dashboard mit historischen Verbrauchsanalysen und Kostenberechnung bereit.
+
+## Features
+
+- 📡 **ESP32 Sensor-Polling** – HTTP-Abfrage alle 60s (Wasser, Gas, Warmwasser)
+- 💾 **SQLite-Langzeitarchiv** – Stündliche Zählerstände mit Verbrauchsberechnung
+- 💰 **Kostenberechnung** – Jahresbasierte Tarife aus `costs.yaml` (Gas: kWh-Umrechnung)
+- 📊 **Web Dashboard** – Chart.js mit DateSelector und KPI-Cards
+- 🔔 **Webhook Publisher** – Heartbeat, Tages- und Monatszusammenfassung an HA
+- ⚠️ **Sensor-Monitoring** – Alarm bei 3 aufeinanderfolgenden Fehlern pro Sensor
+- 📉 **Monatsabschluss** – Zählerstands-API für Abrechnungszwecke
+- 🧮 **KPI-Endpoint** – für zentrales Übersichts-Dashboard
+- 🐳 **Docker-ready** – Graceful Shutdown mit Reader-Thread-Absicherung
+- 🔄 **InfluxDB-Backfill** – Migration historischer Daten bei Ausfällen
 
 ## Systemübersicht
 
@@ -14,33 +27,50 @@ Erfasst Zählerstände von Wasser, Gas und Warmwasser über ESP32-Sensoren (ESPH
 | Dashboard | FastAPI + Chart.js |
 | Container | Docker, Port 5043 → 5027 intern |
 
-## Architektur
+## Application Workflow
 
 ```
-ESP32 Sensoren (HTTP GET, alle 60s)
-        │
-        ▼
-┌──────────────────────────┐
-│ Worker-Thread (Reader)   │ → meter_state.json (Live)
-│ run_cycle() + DB-Upsert  │ → meter_history.db (Stündlich)
-└──────────────┬───────────┘
-               │
-               ▼
-┌──────────────────────────┐
-│ ConsumptionService       │ ← Zeitraum-Aggregation, KPIs, Kosten
-│ load_all(start, end)     │
-└──────────────┬───────────┘
-               │
-               ▼
-┌──────────────────────────┐
-│ FastAPI REST-API          │
-│ /api/v1/consumption/range │
-└──────────────┬───────────┘
-               │ JSON
-               ▼
-┌──────────────────────────┐
-│ Frontend (Chart.js)      │
-│ DateSelector + KPI-Cards │
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                          main.py (Lifespan)                                  │
+│  1. Reader-Thread starten  2. Webhook-Publisher starten  3. HA notify        │
+└─────────┬────────────────────────────────────────┬───────────────────────────┘
+          │                                        │
+          ▼                                        ▼
+┌──────────────────────────┐          ┌──────────────────────────────────────┐
+│  Worker-Thread (Reader)  │          │  FastAPI Server (Port 5027)          │
+│  reader_main.py          │          ├──────────────────────────────────────┤
+│                          │          │  /api/v1/consumption/range           │
+│  Endlos-Schleife:        │          │  /api/kpidata                        │
+│  ┌─────────────────────┐ │          │  /api/kpicard (HTML-Fragment)        │
+│  │ 1. run_cycle()      │ │          │  /api/meter-closing?months=N         │
+│  │    → HTTP GET ESP32 │ │          │  /health/reader                      │
+│  │    → meter_state.json│ │          │  / (Dashboard-UI)                    │
+│  │ 2. DB-Upsert        │ │          └───────────────────┬──────────────────┘
+│  │    → meter_history.db│ │                              │
+│  │ 3. Sleep 60s        │ │                              │
+│  └─────────────────────┘ │                              ▼
+└────────────┬─────────────┘               ┌──────────────────────────────┐
+             │                             │  ConsumptionService          │
+             ▼                             │  • Zeitraum-Aggregation      │
+┌──────────────────────────┐               │  • KPI-Berechnung            │
+│  ESP32 Sensoren (3×)     │               │  • Kostenberechnung          │
+│  ┌─────────────────────┐ │               │  • Verbrauchs-Statistiken    │
+│  │ Wasser  (Impuls)    │ │               └──────────────────────────────┘
+│  │ Gas     (optisch)   │ │                              │
+│  │ Warmwasser (Impuls) │ │                              ▼
+│  └─────────────────────┘ │               ┌──────────────────────────────┐
+└──────────────────────────┘               │  Frontend (Chart.js SPA)     │
+             │                             │  • Zeitreihen-Chart          │
+             │  Fehler ≥ 3×                │  • KPI-Cards                 │
+             ▼                             │  • DateSelector              │
+┌──────────────────────────┐               └──────────────────────────────┘
+│  Webhook → HA            │
+│  • sensor_offline/online │
+│  • heartbeat (5min)      │     ┌──────────────────────────────┐
+│  • daily_summary (0:00)  │     │  SQLite DB                   │
+│  • monthly_summary (1.)  │     │  meter_logs (stündlich)       │
+│  • app_start / app_stop  │     │  dashboard_verbrauch (View)  │
+│  • error (Thread-Crash)  │     └──────────────────────────────┘
 └──────────────────────────┘
 ```
 
@@ -138,28 +168,52 @@ Nützlich wenn der Worker ausgefallen ist und Lücken in der DB entstanden sind.
 ```
 hc_waga/
 ├── app/
-│   ├── api/              # FastAPI-Router (consumption, kpi, meter_closing)
-│   ├── core/             # Config, Costs
-│   ├── frontend/         # Static Files + Templates (Fallback)
-│   ├── models/           # MeterReading Datenklasse
-│   ├── schemas/          # Pydantic Response-Schemas
-│   ├── services/         # analysis, database, reader_service, storage
-│   ├── worker/           # reader_main.py (Hintergrund-Thread)
-│   └── main.py           # FastAPI App + Lifespan
+│   ├── api/
+│   │   ├── consumption.py         # /api/v1/consumption/range (Zeitraum-Daten)
+│   │   ├── kpi.py                 # /api/kpidata (KPI für Übersichts-Dashboard)
+│   │   ├── kpi_card.py            # /api/kpicard (HTML-Fragment)
+│   │   └── meter_closing.py       # /api/meter-closing (Monatsabschluss)
+│   ├── core/
+│   │   ├── app_conf.py            # Pydantic Settings (alle Env-Vars)
+│   │   ├── costs.py               # Kosten-Konfiguration (YAML-basiert)
+│   │   └── webhook.py             # HA Webhook Client + Publisher
+│   ├── frontend/                  # Static Files Fallback (Docker)
+│   ├── models/
+│   │   └── base.py                # MeterReading Dataclass
+│   ├── schemas/
+│   │   ├── dashboard.py           # RangeFilterResponseSchema
+│   │   └── webhook_data.py        # HeartbeatKPI, DailySummary, MonthlySummary
+│   ├── services/
+│   │   ├── analysis.py            # ConsumptionService (Aggregation + KPIs)
+│   │   ├── database.py            # SQLite init + Upsert
+│   │   ├── kpi_service.py         # KPI-Berechnung
+│   │   ├── meter_service.py       # HTTP Sensor-Abfrage (fetch_meter)
+│   │   ├── reader_service.py      # run_cycle() + Sensor-Monitoring
+│   │   ├── storage.py             # JSON-State Persistence
+│   │   └── webhook_builder.py     # Heartbeat/Daily/Monthly Payload Builder
+│   ├── worker/
+│   │   └── reader_main.py         # Hintergrund-Thread (Endlos-Schleife)
+│   └── main.py                    # FastAPI App + Lifespan + Reader-Start
 ├── frontend/
 │   ├── static/
-│   │   ├── css/
-│   │   └── js/v2/        # Chart, DateSelector, Tiles, Main
+│   │   ├── css/                   # Styles
+│   │   └── js/v2/                 # Chart, DateSelector, Tiles, Main
 │   └── templates/
-│       └── index.html
+│       └── index.html             # Dashboard Template (Jinja2)
 ├── data/
-│   └── meter_history.db  # Produktions-Datenbank
+│   ├── costs.yaml                 # Tarife (Gas, Wasser, Energie)
+│   ├── meter_history.db           # Produktions-Datenbank
+│   └── meter_state.json           # Letzter Zustand (Live)
 ├── scripts/
-│   ├── _gasmeterdata.py  # InfluxDB → SQLite Migration
-│   └── data/             # Migrations-Output DB + Backups
+│   ├── _gasmeterdata.py           # InfluxDB → SQLite Migration
+│   ├── merge_db.sh                # DB-Merge Skript
+│   └── validate_sqlite.py         # DB-Integritätsprüfung
+├── docs/
+│   └── hc_waga-webhook.yaml       # Webhook-Dokumentation
 ├── docker-compose.yml
 ├── Dockerfile
 ├── Makefile
+├── pyproject.toml
 ├── .env
 └── requirements.txt
 ```
@@ -174,3 +228,37 @@ hc_waga/
 - Warmwasserzähler: https://www.energie-zaehler.com/epages/61422236.sf/de_DE/?ObjectID=650212508
 - Gas: Optischer Sensor am Balgengaszähler (ESPHome pulse_meter)
 - Wasser: Impulszähler an der Wasseruhr (ESPHome pulse_counter)
+
+## Kostenberechnung
+
+Tarife werden in `data/costs.yaml` jahresbasiert gepflegt:
+
+- **Gas**: Preis pro kWh × Brennwert (10,19 kWh/m³) → €/m³
+- **Wasser**: Preis pro m³ (inkl. Abwasser)
+- **Energie**: Preis pro kWh Strom
+
+Gas-Abrechnungszeitraum: 01.09. bis 31.08. (nicht Kalenderjahr!)
+
+## Webhook-Events an Home Assistant
+
+| Event | Auslöser | Daten |
+|-------|----------|-------|
+| `app_start` | Container-Start | – |
+| `app_stop` | Container-Stop | – |
+| `heartbeat` | Alle 5 Minuten | Zählerstände + Online-Status |
+| `daily_summary` | Tageswechsel (0:00) | Tagesverbrauch (m³) |
+| `monthly_summary` | Monatswechsel (1.) | Monatszählerstände |
+| `sensor_offline` | 3× Fehler in Folge | Sensor-Name, URL, Fehleranzahl |
+| `sensor_online` | Recovery nach Offline | Sensor-Name, URL |
+| `error` | Reader-Thread-Crash | Fehlermeldung, Severity: critical |
+
+## Plausibilitätsprüfung
+
+Jeder Sensor hat ein `MAX_DELTA`-Limit. Überschreitet ein einzelner Messwert diese Grenze (z.B. Sensor-Reset, Ausreißer), wird der Wert verworfen und geloggt.
+
+## Requirements
+
+- Python 3.10+ (getestet mit 3.12)
+- ESP32/ATOM Lite mit ESPHome (HTTP-API aktiviert)
+- Docker (optional, empfohlen)
+- InfluxDB (nur für Backfill/Migration bei Ausfällen)
