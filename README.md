@@ -1,6 +1,9 @@
 # hc_waga – Medien-Zähler Dashboard (Wasser, Gas, Warmwasser)
 
-Erfasst Zählerstände von Wasser, Gas und Warmwasser über ESP32-Sensoren (ESPHome) und stellt diese über ein Web-Dashboard mit historischen Verbrauchsanalysen und Kostenberechnung bereit.
+Erfasst Zählerstände von Wasser, Gas und Warmwasser über ESP32-Sensoren (ESPHome) und
+stellt diese über ein Web-Dashboard mit historischen Verbrauchsanalysen und Kostenberechnung bereit.
+
+![Screenshot der Anwendung](./docs/waga.png)
 
 ## Features
 

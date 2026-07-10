@@ -170,6 +170,7 @@ export function renderConsumptionKpi(verlauf) {
 
   const sumW = verlauf.reduce((s, v) => s + (v.wasser || 0), 0);
   const sumWW = verlauf.reduce((s, v) => s + (v.warmwasser || 0), 0);
+  const sumKW = sumW - sumWW;
   const sumG = verlauf.reduce((s, v) => s + (v.gas || 0), 0);
   const avgW = sumW / verlauf.length;
   const avgG = sumG / verlauf.length;
@@ -183,8 +184,9 @@ export function renderConsumptionKpi(verlauf) {
     </div>`;
 
   el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 0;">` +
-    badge(F(sumW, 2), 'Σ Wasser m³', '#38bdf8') +
+    badge(F(sumKW, 2), 'Σ Kaltwasser m³', '#38bdf8') +
     badge(F(sumWW, 2), 'Σ Warmwasser m³', '#f43f5e') +
+    badge(F(sumW, 2), 'Σ Gesamt Wasser m³', '#a78bfa') +
     badge(F(sumG, 2), 'Σ Gas m³', '#fb923c') +
     badge(F(avgW, 3), 'Ø Wasser m³', '#38bdf8') +
     badge(F(avgG, 3), 'Ø Gas m³', '#fb923c') +

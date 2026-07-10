@@ -44,21 +44,36 @@ function applyTypeStyles(chart, type) {
   const bgOpacity = type === 'bar' ? 0.4 : 0.05;
   const barRadius = type === 'bar' ? { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 } : 0;
   const pointRad = type === 'line' ? 1.5 : 0;
+  const isBar = type === 'bar';
 
   chart.data.datasets.forEach(dataset => {
     // Die Trendlinie ignorieren, sie bleibt immer eine feine gestrichelte Linie
     if (dataset.id === 'trend') return;
 
-    if (dataset.label.includes('Wasser') && !dataset.label.includes('Warm')) {
+    if (dataset.id === 'kaltwasser') {
       dataset.backgroundColor = `rgba(56, 189, 248, ${bgOpacity})`;
-    } else if (dataset.label.includes('Warmwasser')) {
+      // Im Bar-Modus: Kaltwasser bekommt unten abgerundete Ecken (unterster im Stack)
+      dataset.borderRadius = isBar ? { topLeft: 0, topRight: 0, bottomLeft: 4, bottomRight: 4 } : 0;
+    } else if (dataset.id === 'warmwasser') {
       dataset.backgroundColor = `rgba(244, 63, 94, ${bgOpacity})`;
-    } else if (dataset.label.includes('Gas')) {
+      // Im Bar-Modus: Warmwasser bekommt oben abgerundete Ecken (oberster im Stack)
+      dataset.borderRadius = isBar ? { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 } : 0;
+    } else if (dataset.id === 'gas') {
       dataset.backgroundColor = `rgba(251, 146, 60, ${bgOpacity})`;
+      dataset.borderRadius = barRadius;
     }
-    dataset.borderRadius = barRadius;
     dataset.pointRadius = pointRad;
   });
+
+  // Stacking nur im Bar-Modus für Wasser-Stack aktivieren
+  const yScale = chart.options.scales.y;
+  if (yScale) {
+    yScale.stacked = isBar;
+  }
+  const xScale = chart.options.scales.x;
+  if (xScale) {
+    xScale.stacked = isBar;
+  }
 }
 
 /**
@@ -80,36 +95,44 @@ export function initChart(canvasId, dataArray, chartType = 'line') {
   const wasserDaten = dataArray.map(item => item.wasser);
   const gasDaten = dataArray.map(item => item.gas);
   const warmwasserDaten = dataArray.map(item => item.warmwasser);
+  const kaltwasserDaten = dataArray.map(item => (item.wasser || 0) - (item.warmwasser || 0));
 
   // Basis-Datasets aufbauen
+  // Im Bar-Modus: Kaltwasser + Warmwasser gestapelt (statt Gesamt-Wasser)
   const datasets = [
     {
-      label: 'Wasser (m³)',
-      data: wasserDaten,
+      id: 'kaltwasser',
+      label: 'Kaltwasser (m³)',
+      data: kaltwasserDaten,
       borderColor: '#38bdf8',
       borderWidth: 1.8,
-      yAxisID: 'y'
+      yAxisID: 'y',
+      stack: 'wasser'
     },
     {
+      id: 'warmwasser',
       label: 'Warmwasser (m³)',
       data: warmwasserDaten,
       borderColor: '#f43f5e',
       borderWidth: 1.8,
-      yAxisID: 'y'
+      yAxisID: 'y',
+      stack: 'wasser'
     },
     {
+      id: 'gas',
       label: 'Gas (m³)',
       data: gasDaten,
       borderColor: '#fb923c',
       borderWidth: 1.8,
-      yAxisID: 'yGas'
+      yAxisID: 'yGas',
+      stack: 'gas'
     }
   ];
 
   // Trendlinie hinzufügen, wenn der Zeitraum >= 20 Tage/Einträge umfasst
   if (dataArray.length >= 20) {
-    // Gesamttrend aus der Summe aller Verbräuche pro Tag berechnen
-    const gesamtVerbrauch = dataArray.map(item => (item.wasser || 0) + (item.warmwasser || 0) + (item.gas || 0));
+    // Gesamttrend: Wasser (= Kalt + Warm) + Gas
+    const gesamtVerbrauch = dataArray.map(item => (item.wasser || 0) + (item.gas || 0));
     const trendDaten = calculateTrendLine(gesamtVerbrauch);
 
     datasets.push({
@@ -225,12 +248,14 @@ export function initChart(canvasId, dataArray, chartType = 'line') {
         },
         y: {
           position: 'left',
+          stacked: false,
           grid: { color: '#334155' },
           ticks: { color: '#94a3b8' },
-          title: { display: true, text: 'Wasser / Warmwasser m³', color: '#94a3b8' }
+          title: { display: true, text: 'Kaltwasser / Warmwasser m³', color: '#94a3b8' }
         },
         yGas: {
           position: 'right',
+          stacked: false,
           grid: { drawOnChartArea: false },
           ticks: { color: '#94a3b8' },
           title: { display: true, text: 'Gas m³', color: '#94a3b8' }
@@ -263,9 +288,9 @@ export function toggleChartType(newType) {
 export function updateChartData(newDataArray) {
   if (!chartInstance || !newDataArray || !newDataArray.length) return;
 
-  // Gefixt: Kern-Verbrauchsdaten präzise über Indizes aktualisieren
+  // Kaltwasser = Wasser - Warmwasser, Warmwasser, Gas
   chartInstance.data.labels = newDataArray.map(item => item.zeit || item.zeitraum);
-  chartInstance.data.datasets[0].data = newDataArray.map(item => item.wasser);
+  chartInstance.data.datasets[0].data = newDataArray.map(item => (item.wasser || 0) - (item.warmwasser || 0));
   chartInstance.data.datasets[1].data = newDataArray.map(item => item.warmwasser);
   chartInstance.data.datasets[2].data = newDataArray.map(item => item.gas);
 
@@ -273,7 +298,8 @@ export function updateChartData(newDataArray) {
   const trendIndex = chartInstance.data.datasets.findIndex(ds => ds.id === 'trend');
 
   if (newDataArray.length >=20) {
-    const gesamtVerbrauch = newDataArray.map(item => (item.wasser || 0) + (item.warmwasser || 0) + (item.gas || 0));
+    // Gesamttrend: Wasser (= Kalt + Warm) + Gas
+    const gesamtVerbrauch = newDataArray.map(item => (item.wasser || 0) + (item.gas || 0));
     const neueTrendDaten = calculateTrendLine(gesamtVerbrauch);
 
     if (trendIndex !== -1) {
