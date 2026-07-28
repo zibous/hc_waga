@@ -1,11 +1,11 @@
 // frontend/static/js/v2/main.js
 // Entry-Point: Layout, DateSelector, Daten-Dispatch
 
-import { buildHTMLSkeleton } from './layout.js';
-import { initDateSelector } from './dateselector.js';
-import { initChart, updateChartData, initCostChart } from './chart.js';
-import { renderLiveCards, renderKpiCards, updateTimestamp, renderHistoryTable, renderConsumptionKpi, renderCostKpi } from './dataView.js';
+import { initChart, initCostChart, updateChartData } from './chart.js';
 import { loadClosings } from './closingView.js';
+import { renderConsumptionKpi, renderCostKpi, renderHistoryTable, renderKpiCards, renderLiveCards, updateTimestamp } from './dataView.js';
+import { initDateSelector } from './dateselector.js';
+import { buildHTMLSkeleton } from './layout.js';
 import { formatChartLabels } from './utils.js';
 
 let isInitialLoad = true;
@@ -53,6 +53,15 @@ async function handlePeriodChange(start, end) {
 
       // Historiendaten-Tabelle
       renderHistoryTable(formatted);
+
+      // Header-Timestamp aktualisieren
+      const el = document.getElementById('header-update');
+      if (el) {
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('sv-SE');
+        const timeStr = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        el.textContent = `${dateStr} um ${timeStr} Uhr`;
+      }
 
       // Status-Banner entfernen falls vorhanden
       const banner = document.getElementById('no-data-banner');
@@ -123,7 +132,7 @@ document.addEventListener('click', (event) => {
     // Falls deine Chart-Bibliothek in v2 eine Theme-Aktualisierung hat, hier triggern:
     // (z.B. Chart.js neu zeichnen falls nötig, ansonsten entfällt das)
     if (currentStart && currentEnd) {
-       handlePeriodChange(currentStart, currentEnd);
+      handlePeriodChange(currentStart, currentEnd);
     }
   }
 });

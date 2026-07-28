@@ -14,7 +14,7 @@ export function buildHTMLSkeleton() {
         </div>
 
         <div class="header-right">
-            <span id="header-update" style="font-size:.72rem;color:var(--text-muted)"></span>
+            <span id="header-update" class="header-update-pill"></span>
         </div>
 
         <!-- 🌟 HIER AKTUALISIERT: Gasflamme in Gelb/Orange und Wassertropfen in Blau -->
