@@ -51,47 +51,16 @@ Alle drei Sensoren stellen ihren aktuellen Zählerstand über die **ESPHome HTTP
 
 Die Anwendung besteht aus zwei Hauptkomponenten: einem **Worker-Thread** für das Sensor-Polling und der **FastAPI-API** für Dashboard und Datenabfrage.
 
-```text
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                          main.py (Lifespan)                                  │
-│  1. Reader-Thread starten  2. Webhook-Publisher starten  3. HA notify        │
-└─────────┬────────────────────────────────────────┬───────────────────────────┘
-          │                                        │
-          ▼                                        ▼
-┌──────────────────────────┐          ┌──────────────────────────────────────┐
-│  Worker-Thread (Reader)  │          │  FastAPI Server (Port 5027)          │
-│                          │          ├──────────────────────────────────────┤
-│  Endlos-Schleife:        │          │  /api/v1/consumption/range           │
-│  ┌─────────────────────┐ │          │  /api/kpidata                        │
-│  │ 1. run_cycle()      │ │          │  /api/kpicard (HTML-Fragment)        │
-│  │   → HTTP GET ESP32  │ │          │  /api/meter-closing?months=N         │
-│  │   → meter_state.json│ │          │  /health/reader                      │
-│  │ 2. DB-Upsert        │ │          │  / (Dashboard-UI)                    │
-│  │   → meter_history.db│ │          └───────────────────┬──────────────────┘
-│  │ 3. Sleep 60s        │ │                              │
-│  └─────────────────────┘ │                              ▼
-└────────────┬─────────────┘               ┌──────────────────────────────┐
-             │                             │  ConsumptionService          │
-             ▼                             │  • Zeitraum-Aggregation      │
-┌──────────────────────────┐               │  • KPI-Berechnung            │
-│  ESP32 Sensoren (3×)     │               │  • Kostenberechnung          │
-│  ┌─────────────────────┐ │               └──────────────────────────────┘
-│  │ Wasser  (Impuls)    │ │                              │
-│  │ Gas     (optisch)   │ │                              ▼
-│  │ Warmwasser (Impuls) │ │               ┌──────────────────────────────┐
-│  └─────────────────────┘ │               │  Frontend (Chart.js SPA)     │
-└──────────────────────────┘               │  • Zeitreihen-Chart          │
-             │                             │  • KPI-Cards                 │
-             │  Fehler ≥ 3×                │  • DateSelector              │
-             ▼                             └──────────────────────────────┘
-┌──────────────────────────┐
-│  Webhook → HA            │     ┌──────────────────────────────┐
-│  • sensor_offline/online │     │  SQLite DB                   │
-│  • heartbeat (5min)      │     │  meter_logs (stündlich)      │
-│  • daily_summary (0:00)  │     │  dashboard_verbrauch (View)  │
-│  • monthly_summary (1.)  │     └──────────────────────────────┘
-└──────────────────────────┘
-```
+{{< mermaid >}}
+flowchart TD
+    Main["main.py (Lifespan)<br>Reader-Thread · Webhook · HA notify"] --> Worker["Worker-Thread (Reader)<br>Endlos: HTTP GET ESP32 → DB → Sleep 60s"]
+    Main --> API["FastAPI Server :5027<br>/api/v1/consumption/range<br>/api/kpidata · /health/reader"]
+    Worker --> ESP["ESP32 Sensoren (3×)<br>Wasser · Gas · Warmwasser"]
+    Worker --> DB["SQLite DB<br>meter_logs (stündlich)"]
+    Worker --> Webhook["Webhook → HA<br>heartbeat (5min) · daily/monthly"]
+    API --> Service["ConsumptionService<br>Aggregation · KPI · Kosten"]
+    Service --> Frontend["Frontend (Chart.js SPA)<br>Zeitreihen · KPI-Cards"]
+{{< /mermaid >}}
 
 Die Trennung in Worker-Thread und API-Server sorgt dafür, dass das Dashboard immer reagiert – auch wenn ein Sensor gerade nicht erreichbar ist.
 
