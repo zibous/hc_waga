@@ -8,10 +8,10 @@ services:
       - "5043:5027"
 
     volumes:
-      - ${PWD}/data:/app/data
-      - ${PWD}/frontend:/app/app/frontend
-      - ${PWD}/logs:/app/logs
-      - ${PWD}/.env:/app/.env
+      - ./data:/app/data
+      - ./frontend:/app/app/frontend
+      - ./logs:/app/logs
+      - ./.env:/app/.env
 
     env_file:
       - .env
