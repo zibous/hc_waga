@@ -63,10 +63,10 @@ stellt diese über ein Web-Dashboard mit historischen Verbrauchsanalysen und Kos
 │  Endlos-Schleife:        │          │  /api/kpidata                        │
 │  ┌─────────────────────┐ │          │  /api/kpicard (HTML-Fragment)        │
 │  │ 1. run_cycle()      │ │          │  /api/meter-closing?months=N         │
-│  │    → HTTP GET ESP32 │ │          │  /health/reader                      │
-│  │    → meter_state.json│ │          │  / (Dashboard-UI)                    │
+│  │   → HTTP GET ESP32  │ │          │  /health/reader                      │
+│  │   → meter_state.json│ │          │  / (Dashboard-UI)                    │
 │  │ 2. DB-Upsert        │ │          └───────────────────┬──────────────────┘
-│  │    → meter_history.db│ │                              │
+│  │   → meter_history.db│ │                              │
 │  │ 3. Sleep 60s        │ │                              │
 │  └─────────────────────┘ │                              ▼
 └────────────┬─────────────┘               ┌──────────────────────────────┐
@@ -88,7 +88,7 @@ stellt diese über ein Web-Dashboard mit historischen Verbrauchsanalysen und Kos
 │  • sensor_offline/online │
 │  • heartbeat (5min)      │     ┌──────────────────────────────┐
 │  • daily_summary (0:00)  │     │  SQLite DB                   │
-│  • monthly_summary (1.)  │     │  meter_logs (stündlich)       │
+│  • monthly_summary (1.)  │     │  meter_logs (stündlich)      │
 │  • app_start / app_stop  │     │  dashboard_verbrauch (View)  │
 │  • error (Thread-Crash)  │     └──────────────────────────────┘
 └──────────────────────────┘
