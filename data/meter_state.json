@@ -1,20 +1,20 @@
 {
     "WASSER": {
-        "timestamp": "2026-08-22T11:48:46.587229",
-        "total": 189.545,
-        "current": 0.0,
+        "timestamp": "2026-08-23T11:56:29.509265",
+        "total": 189.831,
+        "current": 0.001,
         "dataurl": "http://10.1.1.68/sensor/wasseruhr_anzeige"
     },
     "GAS": {
-        "timestamp": "2026-08-22T11:48:46.731905",
-        "total": 32447.73,
+        "timestamp": "2026-08-23T11:56:29.527102",
+        "total": 32448.33,
         "current": 0.0,
         "dataurl": "http://10.1.1.246/sensor/wug_gasz_hler_anzeige"
     },
     "WARMWASSER": {
-        "timestamp": "2026-08-22T11:48:46.802233",
-        "total": 132.084,
-        "current": 0.0,
+        "timestamp": "2026-08-23T11:56:29.724750",
+        "total": 132.173,
+        "current": 0.001,
         "dataurl": "http://10.1.1.59/sensor/heizung_warmwasser_anzeige"
     }
 }
