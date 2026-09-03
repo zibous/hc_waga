@@ -282,3 +282,12 @@ Jeder Sensor hat ein `MAX_DELTA`-Limit. Überschreitet ein einzelner Messwert di
 - ESP32/ATOM Lite mit ESPHome (HTTP-API aktiviert)
 - Docker (optional, empfohlen)
 - InfluxDB (nur für Backfill/Migration bei Ausfällen)
+
+> [!IMPORTANT]
+> **Lizenz & Kommerzielle Nutzung (Commercial Use)**
+> Dieses Projekt ist für die **private, nicht-kommerzielle Nutzung** sowie für Fehlerkorrekturen (Pull Requests) völlig kostenlos. 
+> 
+> 🚫 **Eine kommerzielle Nutzung ist strikt untersagt.** 
+> Wenn Sie diesen Code geschäftlich, in einem Unternehmen oder für ein monetarisiertes Projekt nutzen möchten, benötigen Sie eine separate Lizenz.
+> 
+> 📧 **Kontakt für kommerzielle Lizenzen:** peter.siebler@gmail.com
