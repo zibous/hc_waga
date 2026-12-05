@@ -9,6 +9,7 @@ services:
 
     volumes:
       - ./data:/app/data
+      - ../shared_data/data/finance:/app/data/finance:ro
       - ./frontend:/app/app/frontend
       - ./logs:/app/logs
       - ./.env:/app/.env
